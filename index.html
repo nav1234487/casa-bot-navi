@@ -35,7 +35,17 @@
   .btn.green{background:#1e7a4f;color:#fff}
   .btn:active{transform:scale(.97)}
   .btn:disabled{opacity:.55}
-  #hint{position:absolute;left:50%;transform:translateX(-50%);z-index:4;bottom:10px;
+  #cycleBar{position:absolute;left:50%;transform:translateX(-50%);z-index:7;bottom:10px;
+    width:min(96vw,560px);display:flex;align-items:center;gap:8px;overflow:hidden;
+    background:rgba(12,59,62,.92);color:#fff;border-radius:16px;padding:7px 8px 11px 12px;
+    box-shadow:0 4px 16px rgba(60,35,10,.35)}
+  #cycleText{flex:1;min-width:0;font-size:12.5px;font-weight:800;line-height:1.3}
+  #cycleText small{display:block;font-size:11px;font-weight:700;color:#cfe8d8}
+  #cyclePauseBtn{flex:none;border:0;cursor:pointer;background:#f2b33d;color:#17323b;border-radius:999px;
+    padding:9px 12px;font-family:inherit;font-weight:800;font-size:12.5px;min-height:40px}
+  #cycleProgress{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.25)}
+  #cycleFill{display:block;height:100%;width:0;background:#f2b33d}
+  #hint{position:absolute;left:50%;transform:translateX(-50%);z-index:4;bottom:66px;
     background:rgba(23,50,59,.74);color:#fff;font-size:11.5px;font-weight:600;border-radius:999px;
     padding:5px 12px;white-space:nowrap;pointer-events:none;max-width:96vw;overflow:hidden;text-overflow:ellipsis}
   main{max-width:1060px;margin:0 auto;padding:12px 12px 8px;display:flex;flex-direction:column;gap:12px}
@@ -57,6 +67,8 @@
   .bigRow{display:flex;gap:8px;margin-top:12px}
   .bigRow .btn{flex:1;min-height:58px;font-size:16px;border-radius:18px;white-space:normal;line-height:1.2}
   .statusLine{margin:12px 0 0;text-align:center;font-size:16px;font-weight:800;line-height:1.35}
+  .cycleLine{margin:10px 0 0;text-align:center;font-size:13.5px;font-weight:800;line-height:1.4;color:#0c3b3e;
+    background:#e3efe2;border-radius:14px;padding:10px 12px}
   .toggles{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
   .toggle{border:0;cursor:pointer;border-radius:999px;padding:10px 14px;min-height:44px;font-family:inherit;
     font-weight:800;font-size:13px;background:#e3efe2;color:#17323b}
@@ -202,7 +214,12 @@
     <button class="btn light" id="renameBtn" type="button">Nome</button>
     <button class="btn" id="resetBtn" type="button">Ripristina vista</button>
   </header>
-  <div id="hint">Trascina per girare · Tocca un agente</div>
+  <div id="hint">Villaggio · Trascina per girare · Tocca un agente</div>
+  <div id="cycleBar" aria-live="polite">
+    <div id="cycleText">🧠 Allenamento in villaggio<small>Poi lavoro in ufficio</small></div>
+    <button id="cyclePauseBtn" type="button">⏸ Pausa ciclo</button>
+    <div id="cycleProgress"><i id="cycleFill"></i></div>
+  </div>
 </div>
 
 <main>
@@ -212,14 +229,19 @@
   </nav>
 
   <section class="card" aria-label="Agenti">
-    <h2 id="agentsTitle">Stanza ufficio: tutti ai loro posti</h2>
-    <p class="sub" id="agentsSub">Ognuno sta in un unico posto: il lavoro si fa in ufficio, il tempo libero nel villaggio. Tocca un agente e vedi dove sta.</p>
+    <h2 id="agentsTitle">Villaggio: allenamento e vita vera</h2>
+    <p class="sub" id="agentsSub">All'apertura sono in villaggio, in piedi ad allenarsi: poi vanno in ufficio a lavorare e dopo tornano in tempo libero. Ognuno sta in un unico posto.</p>
     <div class="agents" id="agentCards"></div>
     <p class="prizeLine" id="prizeLine"></p>
     <p class="statusLine" id="statusLine"></p>
+    <p class="cycleLine" id="cycleLine">Ciclo automatico: allenamento → lavoro in ufficio → tempo libero in villaggio.</p>
     <div class="bigRow">
       <button class="btn orange" id="workBtn" type="button">▶ Lavoriamo</button>
       <button class="btn light" id="freeBtn" type="button">⏹ Ferma · tempo libero</button>
+    </div>
+    <div class="bigRow">
+      <button class="btn green" id="trainBtn" type="button">🧠 Allenamento in villaggio</button>
+      <button class="btn light" id="cyclePauseBtn2" type="button">⏸ Pausa ciclo</button>
     </div>
   </section>
 
@@ -363,6 +385,7 @@ window.addEventListener("error",function(e){
 });
 function $(id){return document.getElementById(id);}
 var STATUS={
+  training:{label:"Si allena nel villaggio",short:"Si allena",color:"#7a4fa3",bg:"#efe6fb",fg:"#54306f"},
   working:{label:"Sta lavorando in ufficio",short:"Lavora",color:"#2e9e5b",bg:"#e2f4e8",fg:"#1c6b3c"},
   waiting:{label:"Tempo libero nel villaggio",short:"Libero",color:"#e8a13a",bg:"#fdf0da",fg:"#8a5a10"},
   done:{label:"Finito · tempo libero nel villaggio",short:"Libero",color:"#3a7bd5",bg:"#e3edfb",fg:"#24548f"},
@@ -372,30 +395,40 @@ var agents=[
  {id:"capo",name:"Capo",role:"Decide e divide",roleShort:"Decide",action:"Divido il lavoro",status:"working",
   shirt:0x1f6f8b,card:"#0c3b3e",skin:0xc98a5e,hair:0x2b2118,roof:0xd96c47,wall:0xfff3da,scale:1.12,
   house:[-0.55,-4.75],rot:0.06,relax:[-2.75,5.55],relaxFace:0.35,office:[0,-2.45],
+  train:[-3.1,4.65],trainFace:0.35,trainLabel:"Salti e stretching",trainIcon:"🏋️",
+  trainText:"Allenamento fisico sul tappeto relax: salti e stretching in piedi, poi guida la squadra in ufficio.",
   doing:"È in ufficio al suo posto: decide, divide il lavoro tra gli agenti e controlla che nessuno faccia giri inutili.",
   relaxText:"Tempo libero nella zona relax del villaggio: amaca, cucina con la pentola sul fuoco e tavolo per mangiare. Parla con gli altri e si riposa.",
   last:"Ultimo lavoro: ha diviso i compiti della giornata."},
  {id:"cercatore",name:"Cercatore",role:"Cerca le fonti",roleShort:"Cerca",action:"Cerco le fonti",status:"working",
   shirt:0x2f6fd0,card:"#2f6fd0",skin:0xe8b48c,hair:0x171310,roof:0x7a4fa3,wall:0xf3e9fb,scale:0.85,
   house:[-3.65,-2.65],rot:0.3,relax:[3.65,-0.45],relaxFace:0,office:[-3.15,-0.55],
+    train:[3.65,-0.45],trainFace:0,trainLabel:"Allenamento mentale · libro",trainIcon:"🧠",
+  trainText:"Allenamento mentale in piedi al tavolino del caffè: legge il libro e ripassa le fonti nella testa.",
   doing:"È in ufficio al suo posto: cerca le informazioni e le fonti migliori da confrontare, senza inventare niente.",
   relaxText:"Tempo libero al tavolino del caffè nel villaggio: legge un libro e si allena mentalmente.",
   last:"Ultimo lavoro: ha raccolto le fonti da verificare."},
  {id:"costruttore",name:"Costruttore",role:"Costruisce e scrive",roleShort:"Costruisce",action:"Costruisco e scrivo",status:"working",
   shirt:0x7a4fa3,card:"#7a4fa3",skin:0xf0c8a0,hair:0x6b4423,roof:0xc0453e,wall:0xfdeee4,scale:0.85,
   house:[3.7,-2.65],rot:-0.3,relax:[3.35,5.55],relaxFace:0.2,office:[3.15,-0.55],
+    train:[3.35,4.8],trainFace:0.2,trainLabel:"Ballo e movimento",trainIcon:"🎵",
+  trainText:"Allenamento fisico sulla pista: balla e si muove con la musica, gambe e braccia in movimento.",
   doing:"È in ufficio al suo posto: costruisce e scrive usando le fonti del Cercatore, in italiano semplice e corretto.",
   relaxText:"Tempo libero sulla pista da ballo del villaggio: balla, gioca con la palla e ascolta la musica.",
   last:"Ultimo lavoro: ha costruito la prima versione."},
  {id:"controllore",name:"Controllore",role:"Trova i buchi",roleShort:"Controlla",action:"Trovo i buchi",status:"working",
   shirt:0xd94f3d,card:"#d94f3d",skin:0xa96b42,hair:0x100d0b,roof:0x2e8b6e,wall:0xe6f4ec,scale:0.85,
   house:[-3.85,3.35],rot:0.3,relax:[-0.2,2.3],relaxFace:0,office:[-2.25,1.65],
+    train:[-0.2,2.3],trainFace:0,trainLabel:"Camminata intorno alla piazza",trainIcon:"🏃",
+  trainText:"Allenamento fisico: cammina in giro intorno alla piazzetta, senza stare seduto.",
   doing:"È in ufficio al suo posto: trova i buchi nel lavoro e li fa rilavorare finché sono coperti. Prende solo il suo premio, non tutti.",
   relaxText:"Tempo libero sul prato del villaggio: fa una girata camminando intorno alla piazzetta.",
   last:"Ultimo lavoro: ha trovato i buchi e li ha fatti chiudere."},
  {id:"memoria",name:"Memoria",role:"Salva tutto",roleShort:"Salva",action:"Salvo tutto",status:"working",
   shirt:0x1e8a4f,card:"#1e8a4f",skin:0xd99e6f,hair:0x3a2a1a,roof:0xe0a52e,wall:0xfff6dd,scale:0.85,
   house:[3.85,3.3],rot:-0.3,relax:[-2.35,1.95],relaxFace:-2.7,office:[2.25,1.65],
+    train:[-2.2,2.15],trainFace:-2.7,trainLabel:"Squat al mercato",trainIcon:"💪",
+  trainText:"Allenamento fisico vicino al mercato: squat in piedi, su e giù, prima di tornare a salvare tutto in ufficio.",
   doing:"È in ufficio al suo posto: salva risposte, fonti, premi e diario, così niente si perde.",
   relaxText:"Tempo libero al mercato del villaggio: fa la spesa alla bottega con la cesta.",
   last:"Ultimo lavoro: ha salvato la risposta finale."}
@@ -403,7 +436,7 @@ var agents=[
 function agentById(id){return agents.filter(function(a){return a.id===id;})[0];}
 
 var state={
-  officeName:"Casa Bot",view:"office",statuses:{},prevStatuses:{},
+  officeName:"Casa Bot",view:"village",statuses:{},prevStatuses:{},
   chat:[],chatWith:"capo",settings:{listen:true,voice:true},
   tasks:[],answers:[],domani:[],diary:[],
   medals:{capo:0,cercatore:0,costruttore:0,controllore:0,memoria:0},
@@ -853,16 +886,21 @@ function character(agent){
   basket.visible=false;agent.basket=basket;
   /* fumetto attività nel tempo libero */
   var symbols={capo:"💬",cercatore:"📖",costruttore:"♪",controllore:"👣",memoria:"🛒"};
+  var trainSymbols={capo:"🏋️",cercatore:"🧠",costruttore:"🎵",controllore:"🏃",memoria:"💪"};
   if(symbols[agent.id]){
-    var bc=document.createElement("canvas");bc.width=bc.height=128;
-    var bg=bc.getContext("2d");
-    bg.fillStyle="rgba(255,255,255,.95)";
-    bg.beginPath();bg.arc(64,58,46,0,Math.PI*2);bg.fill();
-    bg.beginPath();bg.moveTo(44,96);bg.lineTo(34,122);bg.lineTo(66,100);bg.fill();
-    bg.font="52px sans-serif";bg.textAlign="center";bg.textBaseline="middle";
-    bg.fillText(symbols[agent.id],64,62);
-    var bt=new THREE.CanvasTexture(bc);bt.colorSpace=THREE.SRGBColorSpace;
-    var bubble=new THREE.Sprite(new THREE.SpriteMaterial({map:bt,transparent:true,depthWrite:false}));
+    function bubbleTex(sym){
+      var bc=document.createElement("canvas");bc.width=bc.height=128;
+      var bg=bc.getContext("2d");
+      bg.fillStyle="rgba(255,255,255,.95)";
+      bg.beginPath();bg.arc(64,58,46,0,Math.PI*2);bg.fill();
+      bg.beginPath();bg.moveTo(44,96);bg.lineTo(34,122);bg.lineTo(66,100);bg.fill();
+      bg.font="52px sans-serif";bg.textAlign="center";bg.textBaseline="middle";
+      bg.fillText(sym,64,62);
+      var bt=new THREE.CanvasTexture(bc);bt.colorSpace=THREE.SRGBColorSpace;return bt;
+    }
+    agent.bubbleFreeTex=bubbleTex(symbols[agent.id]);
+    agent.bubbleTrainTex=bubbleTex(trainSymbols[agent.id]||symbols[agent.id]);
+    var bubble=new THREE.Sprite(new THREE.SpriteMaterial({map:agent.bubbleTrainTex,transparent:true,depthWrite:false}));
     bubble.position.set(0.52,2.5,0);bubble.scale.set(0.62,0.62,1);
     bubble.visible=false;grp.add(bubble);agent.bubble=bubble;
   }
@@ -1192,8 +1230,8 @@ var view=state.view;
    posto in ufficio resta vuoto. Cambiare vista non sposta nessuno. */
 function placeOf(a){
   if(a.status==="working")return "office";
-  if(a.status==="waiting"||a.status==="done")return "village";
-  return (a.prevStatus==="waiting"||a.prevStatus==="done")?"village":"office";
+  if(a.status==="training"||a.status==="waiting"||a.status==="done")return "village";
+  return (a.prevStatus==="training"||a.prevStatus==="waiting"||a.prevStatus==="done")?"village":"office";
 }
 function isHere(a){
   return placeOf(a)===view||(capoInCar&&a.id==="capo"&&view==="village");
@@ -1223,12 +1261,14 @@ function walkPoint(t,rx,rz,dir,phase){
 }
 function targetFor(a){
   if(placeOf(a)==="office")return a.office;
-  if(a.id==="controllore"&&(a.status==="waiting"||a.status==="done"))
+  if(a.id==="controllore"&&(a.status==="training"||a.status==="waiting"||a.status==="done"))
     return walkPoint(performance.now()/1000,1.5,1.85,1,0);
+  if(a.status==="training"&&a.train)return a.train;
   return a.relax;
 }
 function idleFaceFor(a){
   if(placeOf(a)==="office")return 0;
+  if(a.status==="training"&&a.trainFace!=null)return a.trainFace;
   return a.relaxFace!=null?a.relaxFace:0.25;
 }
 function teleportAgents(){
@@ -1342,7 +1382,8 @@ agents.forEach(function(a){
 function refreshTag(a){
   var s=STATUS[a.status];
   var short=capoInCar&&a.id==="capo"
-    ?(commute.dir>0?"In macchina → ufficio":"In macchina → casa"):s.short;
+    ?(commute.dir>0?"In macchina → ufficio":"In macchina → casa")
+    :a.status==="training"?(a.trainIcon||"🧠")+" Allena":s.short;
   a.tag.innerHTML='<span class="dot" style="background:'+s.color+'"></span>'+a.name+
     ' <span class="st">· '+short+"</span>";
   a.tag.classList.toggle("sel",selected===a);
@@ -1377,13 +1418,15 @@ function nextInRotation(){
   return agents.filter(function(a){return state.medals[a.id]===min;})[0];
 }
 function refreshCards(){
-  var inOffice=0,inVillage=0,working=0,free=0;
+  var inOffice=0,inVillage=0,working=0,free=0,training=0;
   agents.forEach(function(a){
     var place=placeOf(a);
     if(place==="office")inOffice++;else inVillage++;
     if(a.status==="working")working++;
     if(a.status==="waiting"||a.status==="done")free++;
+    if(a.status==="training")training++;
     var line=a.status==="working"?a.action+" · Ufficio"
+      :a.status==="training"?(a.trainLabel||"Allenamento")+" · Villaggio"
       :a.status==="stopped"?"Fermato · "+(place==="office"?"Ufficio":"Villaggio")
       :"Tempo libero · Villaggio";
     a.cardEl.innerHTML="<b>"+a.name+" · "+a.roleShort+"</b><span>"+line+"</span>";
@@ -1398,6 +1441,8 @@ function refreshCards(){
     ?(commute.dir>0
       ?"Il Capo va in macchina in ufficio, solo sulla strada verso il cancello UFFICIO. Gli altri sono già in ufficio: nel villaggio le case sono vuote."
       :"Il Capo torna in macchina a casa, solo sulla strada dal cancello UFFICIO. Gli altri sono già in tempo libero nel villaggio.")
+    :training===agents.length
+    ?"Allenamento in villaggio, tutti in piedi: Capo salti, Cercatore libro mentale, Costruttore ballo, Controllore camminata, Memoria squat. Poi vanno in ufficio a lavorare."
     :working===agents.length
     ?"Tutti in ufficio a lavorare. Nel villaggio le case sono vuote: nessuno sta in due posti."
     :free===agents.length
@@ -1407,16 +1452,19 @@ function refreshCards(){
     ?(inOffice===agents.length?"Stanza ufficio: tutti ai loro posti"
       :inOffice===0?"Stanza ufficio vuota: tutti in villaggio"
       :"Stanza ufficio: "+inOffice+" su "+agents.length+" qui")
-    :(inVillage===agents.length?"Villaggio: tutti in tempo libero"
+:(training===agents.length?"Villaggio: allenamento e vita vera"
+      :inVillage===agents.length?"Villaggio: tutti in tempo libero"
       :inVillage===0?(commute.active&&commute.dir>0
         ?"Villaggio: case vuote, Capo in macchina verso l'ufficio"
         :"Villaggio: case vuote, tutti in ufficio")
-      :"Villaggio: "+inVillage+" su "+agents.length+" qui, in tempo libero");
+:"Villaggio: "+inVillage+" su "+agents.length+" qui");
   $("agentsSub").textContent=view==="office"&&inOffice===0
     ?"Qui non c'è nessuno: sono in villaggio in tempo libero. Tocca Villaggio / casa per vederli, oppure Lavoriamo per farli venire in ufficio."
     :view==="village"&&inVillage===0
       ?"Qui le case sono vuote: sono in ufficio a lavorare. Tocca Stanza ufficio per vederli, oppure Ferma · tempo libero per farli tornare in villaggio."
-      :"Ognuno sta in un unico posto: il lavoro si fa in ufficio, il tempo libero nel villaggio. Tocca un agente e vedi dove sta.";
+      :training>0
+        ?"Si allenano in villaggio, in piedi e in movimento: allenamento mentale e fisico. Poi il ciclo li porta in ufficio a lavorare e dopo in tempo libero. Ognuno in un unico posto."
+        :"Ognuno sta in un unico posto: il lavoro si fa in ufficio, il tempo libero nel villaggio. Tocca un agente e vedi dove sta.";
   $("viewOfficeBtn").classList.toggle("sel",view==="office");
   $("viewVillageBtn").classList.toggle("sel",view==="village");
   $("hint").textContent=view==="office"
@@ -1425,6 +1473,7 @@ function refreshCards(){
     :(inVillage===0?(commute.active&&commute.dir>0
         ?"Villaggio · Capo in macchina sulla strada"
         :"Villaggio · Case vuote, tutti in ufficio")
+      :training>0?"Villaggio · Allenamento"
       :"Villaggio · Trascina per girare · Tocca un agente o una casa");
   if(selected)refreshPanel();
 }
@@ -1446,7 +1495,7 @@ function startCommute(dir){
   commute.active=true;commute.dir=dir;
   commute.dist=dir>0?0:commute.total;
   capoInCar=true;
-  $("workBtn").disabled=true;$("freeBtn").disabled=true;
+  $("workBtn").disabled=true;$("freeBtn").disabled=true;$("trainBtn").disabled=true;
   var p=carAtDistance(commute.dist);
   capoCar.position.set(p.x,0,p.z);capoCar.rotation.y=p.ang+(dir>0?0:Math.PI);
   refreshCards();
@@ -1454,7 +1503,7 @@ function startCommute(dir){
 function finishCommute(){
   var dir=commute.dir;
   commute.active=false;capoInCar=false;
-  $("workBtn").disabled=false;$("freeBtn").disabled=false;
+  $("workBtn").disabled=false;$("freeBtn").disabled=false;$("trainBtn").disabled=false;
   if(dir>0){
     carAtHome=false;
     setView("office");
@@ -1467,40 +1516,122 @@ function finishCommute(){
 }
 function cancelCommute(){
   commute.active=false;capoInCar=false;
-  $("workBtn").disabled=false;$("freeBtn").disabled=false;
+  $("workBtn").disabled=false;$("freeBtn").disabled=false;$("trainBtn").disabled=false;
   var d=commute.dir>0?commute.total:0;
   var p=carAtDistance(d);
   capoCar.position.set(p.x,0,p.z);
   capoCar.rotation.y=p.ang+(commute.dir>0?0:Math.PI);
   carAtHome=commute.dir<=0;
 }
-function workAll(){
-  if(commute.active)return;
+/* Ciclo di vita automatico e chiaro:
+   allenamento in villaggio -> lavoro in ufficio -> tempo libero in villaggio.
+   All'apertura parte sempre dall'allenamento in villaggio, mai seduti in ufficio.
+   Se navi dà un lavoro, il ciclo si ferma e vanno in ufficio finché finiscono. */
+var CYCLE_DUR={training:28000,work:38000,free:38000};
+var CYCLE_NEXT={training:"work",work:"free",free:"training"};
+var CYCLE_INFO={
+  training:{icon:"🧠",name:"Allenamento in villaggio",next:"Poi: lavoro in ufficio"},
+  work:{icon:"💼",name:"Lavoro in ufficio",next:"Poi: tempo libero in villaggio"},
+  free:{icon:"🏠",name:"Tempo libero in villaggio",next:"Poi: allenamento in villaggio"}
+};
+var cycle={phase:"training",paused:false,taskHold:false,
+  remaining:CYCLE_DUR.training,endsAt:0,timer:null};
+function cycleRemaining(){
+  if(cycle.paused||cycle.taskHold||!cycle.endsAt)return cycle.remaining;
+  return Math.max(0,cycle.endsAt-Date.now());
+}
+function updateCycleUI(){
+  var info=CYCLE_INFO[cycle.phase];
+  var secs=Math.ceil(cycleRemaining()/1000);
+  var stateTxt=cycle.taskHold?"Ciclo fermo: stanno finendo il lavoro che hai dato tu"
+    :cycle.paused?"Ciclo in pausa: restano qui finché tocchi Riprendi ciclo"
+    :info.next+" tra "+secs+" s";
+  $("cycleText").innerHTML=info.icon+" "+info.name+"<small>"+stateTxt+"</small>";
+  $("cycleLine").textContent="Ciclo automatico: 🧠 allenamento in villaggio → 💼 lavoro in ufficio → 🏠 tempo libero in villaggio. "+
+    (cycle.taskHold?"Adesso è fermo perché stanno finendo il tuo lavoro in ufficio."
+      :cycle.paused?"Adesso è in pausa: "+info.name.toLowerCase()+"."
+      :"Adesso: "+info.name.toLowerCase()+", "+info.next.toLowerCase()+" tra "+secs+" s.");
+  var label=cycle.paused?"▶ Riprendi ciclo":"⏸ Pausa ciclo";
+  $("cyclePauseBtn").textContent=label;
+  $("cyclePauseBtn2").textContent=label;
+  var total=CYCLE_DUR[cycle.phase]||1;
+  var pct=cycle.taskHold?100:Math.max(0,Math.min(100,(1-cycleRemaining()/total)*100));
+  $("cycleFill").style.width=pct+"%";
+}
+function armCycle(){
+  if(cycle.timer){clearTimeout(cycle.timer);cycle.timer=null;}
+  if(!cycle.paused&&!cycle.taskHold){
+    cycle.endsAt=Date.now()+cycle.remaining;
+    cycle.timer=setTimeout(function(){
+      cycle.timer=null;
+      applyPhase(CYCLE_NEXT[cycle.phase],true);
+    },cycle.remaining);
+  }
+  updateCycleUI();
+}
+function setCyclePhase(phase){
+  cycle.phase=phase;
+  cycle.remaining=CYCLE_DUR[phase];
+  armCycle();
+}
+function toggleCyclePause(){
+  if(cycle.paused){
+    cycle.paused=false;
+    armCycle();
+  }else{
+    cycle.remaining=cycleRemaining();
+    cycle.paused=true;
+    if(cycle.timer){clearTimeout(cycle.timer);cycle.timer=null;}
+    updateCycleUI();
+  }
+}
+$("cyclePauseBtn").addEventListener("click",toggleCyclePause);
+$("cyclePauseBtn2").addEventListener("click",toggleCyclePause);
+setInterval(updateCycleUI,500);
+
+function applyPhase(phase,fromCycle){
+  if(commute.active&&fromCycle){
+    /* il Capo è in macchina: aspetta che arrivi, poi cambia fase */
+    cycle.remaining=2500;armCycle();return;
+  }
+  if(phase==="work")doWork(fromCycle);
+  else if(phase==="free")doVillagePhase("waiting",fromCycle);
+  else doVillagePhase("training",fromCycle);
+  setCyclePhase(phase);
+}
+function doWork(fromCycle){
   var capoWasFree=placeOf(agentById("capo"))==="village";
-  agents.forEach(function(a){a.status="working";a.prevStatus=null;});
+  agents.forEach(function(a){if(a.status!=="stopped"){a.status="working";a.prevStatus=null;}});
   if(view==="village"&&capoWasFree&&carAtHome&&!reduced){
-    diaryAdd("Lavoriamo: il Capo va in macchina da casa all'ufficio, gli altri ai loro posti.");
+    if(!fromCycle)diaryAdd("Lavoriamo: il Capo va in macchina da casa all'ufficio, gli altri ai loro posti.");
     refreshAll();saveSaved();
     startCommute(1);
     return;
   }
   setView("office");
-  diaryAdd("Lavoriamo: tutti gli agenti in ufficio ai loro posti.");
+  if(!fromCycle)diaryAdd("Lavoriamo: tutti gli agenti in ufficio ai loro posti.");
   refreshAll();saveSaved();
 }
-function freeAll(){
-  if(commute.active)return;
+function doVillagePhase(status,fromCycle){
   var capoWasOffice=placeOf(agentById("capo"))==="office";
-  agents.forEach(function(a){a.prevStatus="working";a.status="waiting";});
+  agents.forEach(function(a){
+    if(a.status!=="stopped"){a.prevStatus=status==="training"?"waiting":"working";a.status=status;}
+  });
   setView("village");
-  diaryAdd("Tempo libero: relax e cucina, ballo, girata sul prato, mercato con i vicini e musica.");
+  if(!fromCycle)diaryAdd(status==="training"
+    ?"Allenamento in villaggio: salti, libro mentale, ballo, camminata e squat, tutti in piedi."
+    :"Tempo libero: relax e cucina, ballo, girata sul prato, mercato con i vicini e musica.");
   refreshAll();saveSaved();
   if(capoWasOffice&&!reduced)startCommute(-1);
   else if(!carAtHome){carAtHome=true;
     capoCar.position.set(CAR_ROUTE[0][0],0,CAR_ROUTE[0][1]);capoCar.rotation.y=0;}
 }
+function workAll(){if(!commute.active)applyPhase("work",false);}
+function freeAll(){if(!commute.active)applyPhase("free",false);}
+function trainAll(){if(!commute.active)applyPhase("training",false);}
 $("workBtn").addEventListener("click",workAll);
 $("freeBtn").addEventListener("click",freeAll);
+$("trainBtn").addEventListener("click",trainAll);
 
 /* pannello agente */
 function doingText(a){
@@ -1512,6 +1643,8 @@ function doingText(a){
     return "Fermato da te "+(placeOf(a)==="office"?"in ufficio":"in villaggio")+
       ": aspetta lì, in un unico posto. Tocca Riprendi per farlo ripartire."+
       (isHere(a)?"":view==="office"?" Qui il suo posto è vuoto.":" Qui la sua casa è vuota.");
+  if(a.status==="training")
+    return (a.trainText||"Si allena in villaggio, in piedi.")+(view==="office"?" Il suo posto in ufficio è vuoto: è in villaggio ad allenarsi, non qui.":"");
   if(a.status==="waiting"||a.status==="done")
     return a.relaxText+(view==="office"?" Il suo posto in ufficio è vuoto: è in villaggio, non qui.":"");
   return a.doing+(view==="village"?" Non è nel villaggio: qui la sua casa è vuota, lui è in ufficio.":"");
@@ -1609,8 +1742,11 @@ function createTask(title,sources){
     })
   };
   state.tasks.unshift(task);
+  cycle.taskHold=true;cycle.phase="work";
+  if(cycle.timer){clearTimeout(cycle.timer);cycle.timer=null;}
   agents.forEach(function(a){a.status="working";a.prevStatus=null;});
   setView("office");
+  updateCycleUI();
   diaryAdd("Nuovo lavoro al Capo: "+title);
   refreshAll();saveSaved();
   scheduleTask(task);
@@ -1638,10 +1774,19 @@ function advanceTask(task){
     task.status="completato";
     var answer=buildAnswer(task);
     state.answers.unshift(answer);
-    agents.forEach(function(a){a.status="done";a.prevStatus="working";});
     diaryAdd("Lavoro completato e salvato da Memoria: "+task.title);
-    pushChat("capo","Fatto, navi: «"+task.title+"» è completato. Il Controllore ha trovato i buchi, il Costruttore li ha coperti e Memoria ha salvato la risposta in Salvati / Risposte. Adesso tempo libero nel villaggio.",{unread:true});
-    setView("village");
+    var stillBusy=state.tasks.some(function(x){return x.status==="in corso";});
+    if(stillBusy){
+      agents.forEach(function(a){a.status="working";a.prevStatus=null;});
+      pushChat("capo","Fatto, navi: «"+task.title+"» è completato e Memoria ha salvato la risposta. C'è ancora un altro lavoro: restiamo in ufficio finché finiamo anche quello.",{unread:true});
+      setView("office");
+    }else{
+      agents.forEach(function(a){a.status="done";a.prevStatus="working";});
+      pushChat("capo","Fatto, navi: «"+task.title+"» è completato. Il Controllore ha trovato i buchi, il Costruttore li ha coperti e Memoria ha salvato la risposta in Salvati / Risposte. Adesso tempo libero nel villaggio, poi il ciclo ricomincia con l'allenamento.",{unread:true});
+      setView("village");
+      cycle.taskHold=false;
+      setCyclePhase("free");
+    }
     refreshAll();saveSaved();
     return;
   }
@@ -2180,6 +2325,10 @@ $("voiceToggle").addEventListener("click",function(){
 });
 function capoReply(text){
   var t=text.toLowerCase();
+  if(/allenament.*villaggio|allenatevi|allenarsi/.test(t)){
+    trainAll();
+    return "Fatto navi: allenamento in villaggio, tutti in piedi. Io salti e stretching, Cercatore libro mentale, Costruttore ballo, Controllore camminata, Memoria squat. Poi il ciclo ci porta in ufficio a lavorare.";
+  }
   if(/allenament|migliorare|esercizio/.test(t)){
     openSection("secPremi");
     return "Allenamento mentale per lavorare bene: tocca a "+trainingAgent().name+". "+currentTraining()+" Scrivi la risposta in Premi / Diario e salvala.";
@@ -2232,6 +2381,10 @@ function agentReply(a,text){
   if(/premio|premi|medagli/.test(t)){
     var nxt=nextInRotation();
     return "I premi sono in rotazione equa: io, "+a.name+", ho ★ "+state.medals[a.id]+". Una medaglia per contributo vero, il Controllore non prende tutti i premi e chi è avanti aspetta. Prossimo premio a "+nxt.name+".";
+  }
+  if(/allenament|allenatevi|allenarsi/.test(t)){
+    trainAll();
+    return "Va bene navi: allenamento in villaggio, tutti in piedi e in movimento. Io faccio: "+(a.trainLabel||"allenamento")+". Poi il ciclo ci porta in ufficio a lavorare.";
   }
   if(/tempo libero|relax|ripos|gioch|musica|balla|ballare/.test(t)){
     freeAll();
@@ -2357,15 +2510,21 @@ function animate(){
   });
   agents.forEach(function(a,i){
     a.group.visible=isHere(a);
+    var trainingVillage=view==="village"&&a.status==="training";
     var freeVillage=view==="village"&&(a.status==="waiting"||a.status==="done");
-    if(a.bubble)a.bubble.visible=freeVillage&&!capoInCar;
-    if(a.book)a.book.visible=freeVillage&&a.id==="cercatore";
+    if(a.bubble){
+      a.bubble.visible=(freeVillage||trainingVillage)&&!capoInCar;
+      var wantTex=trainingVillage?a.bubbleTrainTex:a.bubbleFreeTex;
+      if(wantTex&&a.bubble.material.map!==wantTex){a.bubble.material.map=wantTex;a.bubble.material.needsUpdate=true;}
+    }
+    if(a.book)a.book.visible=(freeVillage||trainingVillage)&&a.id==="cercatore";
     if(a.basket)a.basket.visible=freeVillage&&a.id==="memoria";
     if(capoInCar&&a.id==="capo"){
       a.group.position.set(capoCar.position.x,-0.4,capoCar.position.z);
       a.group.rotation.y=capoCar.rotation.y;
       a.arms[0].rotation.x=-0.85;a.arms[1].rotation.x=-0.85;
       a.legs[0].rotation.x=0;a.legs[1].rotation.x=0;
+      a.legs[0].rotation.z=0;a.legs[1].rotation.z=0;
       a.body.position.y=0;a.moving=false;
       return;
     }
@@ -2374,7 +2533,7 @@ function animate(){
     var dist=Math.hypot(dx,dz);
     a.moving=dist>0.06&&!reduced;
     if(a.moving){
-      var speed=(freeVillage&&a.id==="controllore")?0.66:1.7;
+      var speed=a.id==="controllore"&&(freeVillage||trainingVillage)?(trainingVillage?0.95:0.66):1.7;
       var step=Math.min(dist,dt*speed);
       a.group.position.x+=dx/dist*step;
       a.group.position.z+=dz/dist*step;
@@ -2384,7 +2543,7 @@ function animate(){
       a.faceY=angleLerp(a.faceY,idleFaceFor(a),Math.min(1,dt*4));
     }
     a.group.rotation.y=a.faceY;
-    var dancing=freeVillage&&a.id==="costruttore"&&!a.moving&&!reduced;
+    var dancing=(freeVillage||trainingVillage)&&a.id==="costruttore"&&!a.moving&&!reduced;
     if(dancing)a.group.rotation.y=t*2.4;
     var walk=a.moving?Math.sin(t*9+i*2):0;
     a.legs[0].rotation.x=walk*0.55;
@@ -2393,6 +2552,8 @@ function animate(){
       :(dancing?Math.abs(Math.sin(t*6))*0.14:0);
     var working=a.status==="working"&&placeOf(a)==="office"&&!a.moving;
     var relaxing=(a.status==="waiting"||a.status==="done")&&placeOf(a)==="village"&&!a.moving;
+    var training=a.status==="training"&&placeOf(a)==="village"&&!a.moving;
+    a.legs[0].rotation.z=0;a.legs[1].rotation.z=0;a.head.rotation.x=0;
     if(a.moving){
       a.arms[0].rotation.x=-walk*0.5;
       a.arms[1].rotation.x=walk*0.5;
@@ -2408,6 +2569,36 @@ function animate(){
       a.arms[1].rotation.x=-2.7+Math.sin(t*6+Math.PI)*0.4;
       a.arms[0].rotation.z=0.4;a.arms[1].rotation.z=-0.4;
       a.body.rotation.z=Math.sin(t*6)*0.06;
+    }else if(training&&!reduced){
+      if(a.id==="capo"){
+        var jump=Math.abs(Math.sin(t*4.2));
+        a.body.position.y=jump*0.22;
+        a.arms[0].rotation.x=0;a.arms[1].rotation.x=0;
+        a.arms[0].rotation.z=0.25+jump*2.45;
+        a.arms[1].rotation.z=-0.25-jump*2.45;
+        a.legs[0].rotation.z=jump*0.38;a.legs[1].rotation.z=-jump*0.38;
+        a.legs[0].rotation.x=0;a.legs[1].rotation.x=0;
+        a.body.rotation.z=0;
+      }else if(a.id==="cercatore"){
+        a.arms[0].rotation.x=-0.85;a.arms[1].rotation.x=-0.85;
+        a.arms[0].rotation.z=0.28;a.arms[1].rotation.z=-0.28;
+        a.head.rotation.x=0.32+Math.sin(t*1.6)*0.09;
+        a.body.rotation.z=Math.sin(t*1.6)*0.02;
+        a.body.position.y=Math.abs(Math.sin(t*1.6))*0.015;
+      }else if(a.id==="memoria"){
+        var squat=(Math.sin(t*3.4)+1)/2;
+        a.body.position.y=-squat*0.34;
+        a.legs[0].rotation.x=-squat*0.75;a.legs[1].rotation.x=-squat*0.75;
+        a.arms[0].rotation.x=-1.35+squat*0.25;a.arms[1].rotation.x=-1.35+squat*0.25;
+        a.arms[0].rotation.z=0.12;a.arms[1].rotation.z=-0.12;
+        a.body.rotation.z=0;
+      }else{
+        a.arms[0].rotation.x=-0.4+Math.sin(t*3+i)*0.5;
+        a.arms[1].rotation.x=-0.4+Math.sin(t*3+i+Math.PI)*0.5;
+        a.arms[0].rotation.z=0.2;a.arms[1].rotation.z=-0.2;
+        a.body.position.y=Math.abs(Math.sin(t*3+i))*0.06;
+        a.body.rotation.z=Math.sin(t*3+i)*0.04;
+      }
     }else if(relaxing&&!reduced){
       a.arms[0].rotation.x=-0.25+Math.sin(t*1.8+i)*0.15;
       a.arms[1].rotation.x=-2.4+Math.sin(t*5+i*2)*0.35;
@@ -2454,9 +2645,22 @@ function animate(){
 $("officeName").textContent=state.officeName;
 var firstTime=!state.chat.length;
 if(firstTime)
-  addMessage("capo","capo","Ciao navi, parlami quando vuoi: non solo a me, anche a Cercatore, Costruttore, Controllore e Memoria. Tutti sono in ufficio ai loro posti: dimmi un lavoro e lo divido tra loro. I messaggi poi spariscono da qui e restano in Messaggi / Conversazioni.",{transient:false});
+  addMessage("capo","capo","Ciao navi, parlami quando vuoi: non solo a me, anche a Cercatore, Costruttore, Controllore e Memoria. All'apertura ci vedi in villaggio ad allenarci, poi il ciclo ci porta in ufficio a lavorare e dopo in tempo libero. Dimmi un lavoro e andiamo subito in ufficio. I messaggi poi spariscono da qui e restano in Messaggi / Conversazioni.",{transient:false});
 applyPurchases();
-setView(view);
+/* Apertura: sempre vita in villaggio in allenamento, anche se ieri
+   avevi chiuso con tutti seduti in ufficio. Solo un lavoro già in corso
+   li tiene in ufficio finché finiscono. */
+var openTask=state.tasks.some(function(x){return x.status==="in corso";});
+if(openTask){
+  agents.forEach(function(a){a.status="working";a.prevStatus=null;});
+  cycle.taskHold=true;cycle.phase="work";
+  view="office";setView("office");updateCycleUI();
+}else{
+  agents.forEach(function(a){a.status="training";a.prevStatus="waiting";});
+  cycle.taskHold=false;cycle.paused=false;
+  view="village";setView("village");
+  setCyclePhase("training");
+}
 refreshAll();
 setChatWith(state.chatWith,false,false);
 if(firstTime)showTransient(state.chat.slice(-1));else clearChatNow();
