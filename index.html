@@ -11,22 +11,22 @@
   html,body{margin:0}
   body{font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",sans-serif;
     background:#eef3ea;color:#17323b;padding-bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
-  #sceneWrap{position:sticky;top:0;z-index:5;height:48svh;min-height:340px;overflow:hidden;background:#f6d9ae}
+  #sceneWrap{position:sticky;top:0;z-index:5;height:52svh;min-height:360px;overflow:hidden;background:#f6d9ae}
   #scene{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
   #scene:active{cursor:grabbing}
   #labels{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3}
   .tag{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;border:0;cursor:pointer;
-    background:rgba(255,255,255,.96);color:#17323b;border-radius:999px;padding:3px 8px;
-    font-weight:800;font-size:10.5px;line-height:1.15;font-family:inherit;box-shadow:0 2px 8px rgba(90,50,10,.3);white-space:nowrap;min-height:24px}
-  .tag .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px}
-  .tag .st{font-weight:700;color:#7a6a55}
+    background:rgba(255,255,255,.92);color:#17323b;border-radius:999px;padding:2px 7px;
+    font-weight:800;font-size:9.5px;line-height:1.15;font-family:inherit;box-shadow:0 1px 5px rgba(90,50,10,.25);white-space:nowrap;min-height:19px}
+  .tag .dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:4px;vertical-align:1px}
   .tag.sel{outline:2px solid #f2b33d}
   header{position:absolute;top:0;left:0;right:0;z-index:6;display:flex;align-items:flex-start;gap:8px;
-    padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px;pointer-events:none}
-  .titlebox{pointer-events:auto;background:rgba(255,251,243,.93);border-radius:14px;padding:7px 12px;
-    box-shadow:0 3px 14px rgba(90,50,10,.22);max-width:46vw}
-  .titlebox h1{margin:0;font-size:16px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .titlebox p{margin:2px 0 0;font-size:10.5px;color:#7a6a55;line-height:1.25}
+    padding:calc(6px + env(safe-area-inset-top,0px)) 8px 6px;pointer-events:none}
+  .titlebox{pointer-events:auto;background:rgba(255,251,243,.9);border-radius:11px;padding:5px 9px;
+    box-shadow:0 2px 10px rgba(90,50,10,.2);max-width:40vw}
+  .titlebox h1{margin:0;font-size:14px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .titlebox p{margin:1px 0 0;font-size:9.5px;color:#7a6a55;line-height:1.2}
+  header .btn{padding:7px 10px;font-size:11.5px;min-height:36px}
   .spacer{flex:1}
   .btn{white-space:nowrap;pointer-events:auto;border:0;cursor:pointer;background:#17323b;color:#fff;border-radius:999px;
     padding:10px 14px;font-weight:800;font-size:13px;font-family:inherit;min-height:44px;box-shadow:0 3px 12px rgba(90,50,10,.3)}
@@ -37,17 +37,17 @@
   .btn:disabled{opacity:.55}
   #cycleBar{position:absolute;left:50%;transform:translateX(-50%);z-index:7;bottom:10px;
     width:min(96vw,560px);display:flex;align-items:center;gap:8px;overflow:hidden;
-    background:rgba(12,59,62,.92);color:#fff;border-radius:16px;padding:7px 8px 11px 12px;
+    background:rgba(12,59,62,.92);color:#fff;border-radius:14px;padding:5px 6px 9px 10px;
     box-shadow:0 4px 16px rgba(60,35,10,.35)}
-  #cycleText{flex:1;min-width:0;font-size:12.5px;font-weight:800;line-height:1.3}
-  #cycleText small{display:block;font-size:11px;font-weight:700;color:#cfe8d8}
+  #cycleText{flex:1;min-width:0;font-size:11.5px;font-weight:800;line-height:1.3}
+  #cycleText small{display:block;font-size:10px;font-weight:700;color:#cfe8d8}
   #cyclePauseBtn{flex:none;border:0;cursor:pointer;background:#f2b33d;color:#17323b;border-radius:999px;
-    padding:9px 12px;font-family:inherit;font-weight:800;font-size:12.5px;min-height:40px}
+    padding:7px 10px;font-family:inherit;font-weight:800;font-size:11.5px;min-height:36px}
   #cycleProgress{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.25)}
   #cycleFill{display:block;height:100%;width:0;background:#f2b33d}
-  #hint{position:absolute;left:50%;transform:translateX(-50%);z-index:4;bottom:66px;
-    background:rgba(23,50,59,.74);color:#fff;font-size:11.5px;font-weight:600;border-radius:999px;
-    padding:5px 12px;white-space:nowrap;pointer-events:none;max-width:96vw;overflow:hidden;text-overflow:ellipsis}
+  #hint{position:absolute;left:50%;transform:translateX(-50%);z-index:4;bottom:58px;
+    background:rgba(23,50,59,.68);color:#fff;font-size:10px;font-weight:600;border-radius:999px;
+    padding:3px 9px;white-space:nowrap;pointer-events:none;max-width:96vw;overflow:hidden;text-overflow:ellipsis}
   main{max-width:1060px;margin:0 auto;padding:12px 12px 8px;display:flex;flex-direction:column;gap:12px}
   .viewToggle{display:flex;gap:8px}
   .viewToggle button{flex:1;border:0;cursor:pointer;border-radius:999px;padding:14px 8px;min-height:54px;
@@ -137,7 +137,7 @@
   .tile span{display:block;font-size:13px;color:#7a6a55;font-weight:600;margin-top:4px;line-height:1.35}
   .tile.sel{outline:3px solid #f2b33d}
   .section{display:none}
-  .card,.section{scroll-margin-top:calc(48svh + 12px)}
+  .card,.section{scroll-margin-top:calc(52svh + 12px)}
   .section.open{display:block}
   .item{background:#f7efe0;border-radius:16px;padding:12px;margin-top:10px}
   .item h3{margin:0 0 4px;font-size:15.5px;line-height:1.3}
@@ -190,6 +190,7 @@
   .setupCard .row{display:flex;gap:8px}
   .setupCard .row .btn{flex:1}
   #err{position:fixed;inset:auto 12px 90px 12px;z-index:50;background:#b3261e;color:#fff;border-radius:12px;padding:12px;font-size:13px;display:none}
+  @media (max-width:560px){.titlebox p{display:none}}
   @media (min-width:820px){
     #sceneWrap{height:62vh}
     .card,.section{scroll-margin-top:calc(62vh + 12px)}
@@ -395,7 +396,7 @@ var agents=[
  {id:"capo",name:"Capo",role:"Decide e divide",roleShort:"Decide",action:"Divido il lavoro",status:"working",
   shirt:0x1f6f8b,card:"#0c3b3e",skin:0xc98a5e,hair:0x2b2118,roof:0xd96c47,wall:0xfff3da,scale:1.12,
   house:[-0.55,-4.75],rot:0.06,relax:[-2.75,5.55],relaxFace:0.35,office:[0,-2.45],
-  train:[-3.1,4.65],trainFace:0.35,trainLabel:"Salti e stretching",trainIcon:"🏋️",
+  train:[-3.35,4.9],trainFace:0.35,trainLabel:"Salti e stretching",trainIcon:"🏋️",
   trainText:"Allenamento fisico sul tappeto relax: salti e stretching in piedi, poi guida la squadra in ufficio.",
   doing:"È in ufficio al suo posto: decide, divide il lavoro tra gli agenti e controlla che nessuno faccia giri inutili.",
   relaxText:"Tempo libero nella zona relax del villaggio: amaca, cucina con la pentola sul fuoco e tavolo per mangiare. Parla con gli altri e si riposa.",
@@ -411,7 +412,7 @@ var agents=[
  {id:"costruttore",name:"Costruttore",role:"Costruisce e scrive",roleShort:"Costruisce",action:"Costruisco e scrivo",status:"working",
   shirt:0x7a4fa3,card:"#7a4fa3",skin:0xf0c8a0,hair:0x6b4423,roof:0xc0453e,wall:0xfdeee4,scale:0.85,
   house:[3.7,-2.65],rot:-0.3,relax:[3.35,5.55],relaxFace:0.2,office:[3.15,-0.55],
-    train:[3.35,4.8],trainFace:0.2,trainLabel:"Ballo e movimento",trainIcon:"🎵",
+    train:[3.45,4.9],trainFace:0.2,trainLabel:"Ballo e movimento",trainIcon:"🎵",
   trainText:"Allenamento fisico sulla pista: balla e si muove con la musica, gambe e braccia in movimento.",
   doing:"È in ufficio al suo posto: costruisce e scrive usando le fonti del Cercatore, in italiano semplice e corretto.",
   relaxText:"Tempo libero sulla pista da ballo del villaggio: balla, gioca con la palla e ascolta la musica.",
@@ -426,8 +427,8 @@ var agents=[
   last:"Ultimo lavoro: ha trovato i buchi e li ha fatti chiudere."},
  {id:"memoria",name:"Memoria",role:"Salva tutto",roleShort:"Salva",action:"Salvo tutto",status:"working",
   shirt:0x1e8a4f,card:"#1e8a4f",skin:0xd99e6f,hair:0x3a2a1a,roof:0xe0a52e,wall:0xfff6dd,scale:0.85,
-  house:[3.85,3.3],rot:-0.3,relax:[-2.35,1.95],relaxFace:-2.7,office:[2.25,1.65],
-    train:[-2.2,2.15],trainFace:-2.7,trainLabel:"Squat al mercato",trainIcon:"💪",
+  house:[3.85,3.3],rot:-0.3,relax:[-2.05,2.25],relaxFace:-2.7,office:[2.25,1.65],
+    train:[-2.05,2.6],trainFace:-2.7,trainLabel:"Squat al mercato",trainIcon:"💪",
   trainText:"Allenamento fisico vicino al mercato: squat in piedi, su e giù, prima di tornare a salvare tutto in ufficio.",
   doing:"È in ufficio al suo posto: salva risposte, fonti, premi e diario, così niente si perde.",
   relaxText:"Tempo libero al mercato del villaggio: fa la spesa alla bottega con la cesta.",
@@ -714,11 +715,11 @@ function house(agent){
     sph(0.09,0xf2b33d,x+0.22,0.76,1.08,grp,0.6);
   });
   var side=agent.house[0]<0?-1:1;
-  cyl(0.045,0.055,1.15,0x7a5230,side*1.05,0.57,1.3,grp,10);
-  box(1.55,0.54,0.06,0x8a5a33,side*1.05,1.28,1.3,grp,0.85);
-  var sign=new THREE.Mesh(new THREE.PlaneGeometry(1.48,0.48),
+  cyl(0.04,0.05,1.0,0x7a5230,side*1.05,0.5,1.3,grp,10);
+  box(1.22,0.44,0.06,0x8a5a33,side*1.05,1.16,1.3,grp,0.85);
+  var sign=new THREE.Mesh(new THREE.PlaneGeometry(1.16,0.39),
     new THREE.MeshStandardMaterial({map:signTexture(agent),roughness:0.8}));
-  sign.position.set(side*1.05,1.28,1.34);grp.add(sign);
+  sign.position.set(side*1.05,1.16,1.34);grp.add(sign);
   if(agent.id==="capo"){
     cyl(0.03,0.03,0.85,0x8a6844,0,3.5,0,grp,8);
     box(0.52,0.3,0.03,0xf2b33d,0.28,3.78,0,grp,0.7).castShadow=false;
@@ -901,7 +902,7 @@ function character(agent){
     agent.bubbleFreeTex=bubbleTex(symbols[agent.id]);
     agent.bubbleTrainTex=bubbleTex(trainSymbols[agent.id]||symbols[agent.id]);
     var bubble=new THREE.Sprite(new THREE.SpriteMaterial({map:agent.bubbleTrainTex,transparent:true,depthWrite:false}));
-    bubble.position.set(0.52,2.5,0);bubble.scale.set(0.62,0.62,1);
+    bubble.position.set(0.44,2.42,0);bubble.scale.set(0.38,0.38,1);
     bubble.visible=false;grp.add(bubble);agent.bubble=bubble;
   }
   grp.scale.setScalar(0.98);
@@ -974,7 +975,7 @@ var steamPuffs=[];
     cyl(0.15,0.12,0.04,0xffffff,x,0.69,0,table,20);
     sph(0.08,0xf28c28,x,0.73,0,table,0.7).scale.y=0.55;
   });
-  var relaxSign=textSign("RELAX",1.3,0.44);
+  var relaxSign=textSign("RELAX",1.02,0.35);
   relaxSign.position.set(-4.5,1.05,5.95);relaxSign.rotation.y=0.5;villageGroup.add(relaxSign);
   cyl(0.04,0.05,0.9,0x7a5230,-4.5,0.45,5.95,villageGroup,8);
 
@@ -988,7 +989,7 @@ var steamPuffs=[];
     new THREE.MeshStandardMaterial({color:0xdfe9f2,roughness:0.18,metalness:0.75,
       emissive:0x8fb8d8,emissiveIntensity:0.35}));
   disco.position.set(4.35,2.1,4.65);disco.castShadow=true;villageGroup.add(disco);
-  var balloSign=textSign("BALLO",1.3,0.44,"#5b3a7a");
+  var balloSign=textSign("BALLO",1.02,0.35,"#5b3a7a");
   balloSign.position.set(3.1,1.05,6.8);balloSign.rotation.y=-0.15;villageGroup.add(balloSign);
   cyl(0.04,0.05,0.9,0x7a5230,3.1,0.45,6.8,villageGroup,8);
 
@@ -1014,8 +1015,8 @@ var steamPuffs=[];
     var stripe=box(0.32,0.05,1.35,ai%2?0xffffff:0xd94f4f,-0.96+ai*0.32,2.12,0.14,shop,0.9);
     stripe.rotation.x=0.32;
   }
-  var shopSign=textSign("MERCATO",2.05,0.58,"#1e6b4f");
-  shopSign.position.set(0,1.92,0.72);shop.add(shopSign);
+  var shopSign=textSign("MERCATO",1.68,0.47,"#1e6b4f");
+  shopSign.position.set(0,1.7,0.82);shop.add(shopSign);
   var fruitCols=[0xd94f4f,0xf28c28,0x4cb574,0xf2b33d];
   [-0.62,0,0.62].forEach(function(x,ci){
     box(0.52,0.22,0.42,0xb98a4a,x,1.08,0.58,shop,0.9);
@@ -1043,7 +1044,7 @@ var steamPuffs=[];
   }
   cyl(0.07,0.09,1.7,0x8a5a33,0.85,0.85,6.85,villageGroup,10);
   cyl(0.07,0.09,1.7,0x8a5a33,2.15,0.85,6.85,villageGroup,10);
-  var gateSign=textSign("UFFICIO →",1.7,0.48,"#0c3b3e");
+  var gateSign=textSign("UFFICIO →",1.38,0.4,"#0c3b3e");
   gateSign.position.set(1.5,1.8,6.85);villageGroup.add(gateSign);
 })();
 
@@ -1151,7 +1152,7 @@ neighbors.forEach(function(n){
   bg.fillText(n.symbol,64,62);
   var bt=new THREE.CanvasTexture(bc);bt.colorSpace=THREE.SRGBColorSpace;
   var bubble=new THREE.Sprite(new THREE.SpriteMaterial({map:bt,transparent:true,depthWrite:false}));
-  bubble.position.set(0.52,2.5,0);bubble.scale.set(0.56,0.56,1);
+  bubble.position.set(0.44,2.42,0);bubble.scale.set(0.34,0.34,1);
   n.group.add(bubble);n.bubble=bubble;
 });
 
@@ -1262,7 +1263,7 @@ function walkPoint(t,rx,rz,dir,phase){
 function targetFor(a){
   if(placeOf(a)==="office")return a.office;
   if(a.id==="controllore"&&(a.status==="training"||a.status==="waiting"||a.status==="done"))
-    return walkPoint(performance.now()/1000,1.5,1.85,1,0);
+    return walkPoint(performance.now()/1000,1.22,1.45,1,0);
   if(a.status==="training"&&a.train)return a.train;
   return a.relax;
 }
@@ -1285,14 +1286,14 @@ teleportAgents();
 
 /* camera e interazione */
 var camHome={office:{az:0,pol:0.95,target:new THREE.Vector3(0,0.7,-0.2)},
-             village:{az:0.14,pol:0.96,target:new THREE.Vector3(0,0.55,0.45)}};
+             village:{az:0.12,pol:0.94,target:new THREE.Vector3(0,0.45,0.35)}};
 var cam={az:camHome[view].az,pol:camHome[view].pol,radius:22,target:camHome[view].target.clone()};
 var userZoomed=false;
 function fitRadius(){
   var w=wrap.clientWidth||window.innerWidth,h=wrap.clientHeight||400;
   var aspect=w/Math.max(h,1);
   var halfFov=THREE.MathUtils.degToRad(camera.fov/2);
-  var needW=view==="office"?12.4:13.0,needH=view==="office"?9.2:15.0;
+  var needW=view==="office"?12.4:13.8,needH=view==="office"?9.2:(aspect>1.35?13.4:15.6);
   var rW=(needW/2)/(Math.tan(halfFov)*aspect);
   var rH=(needH/2)/Math.tan(halfFov);
   return THREE.MathUtils.clamp(Math.max(rW,rH),8.5,34);
@@ -1381,26 +1382,57 @@ agents.forEach(function(a){
 });
 function refreshTag(a){
   var s=STATUS[a.status];
-  var short=capoInCar&&a.id==="capo"
-    ?(commute.dir>0?"In macchina → ufficio":"In macchina → casa")
-    :a.status==="training"?(a.trainIcon||"🧠")+" Allena":s.short;
-  a.tag.innerHTML='<span class="dot" style="background:'+s.color+'"></span>'+a.name+
-    ' <span class="st">· '+short+"</span>";
+  var stato=capoInCar&&a.id==="capo"
+    ?(commute.dir>0?"in macchina verso l'ufficio":"in macchina verso casa")
+    :s.label.toLowerCase();
+  a.tag.innerHTML='<span class="dot" style="background:'+s.color+'"></span>'+a.name;
+  a.tag.setAttribute("aria-label","Apri "+a.name+", "+a.role+", "+stato);
+  a.tag.title=a.name+" · "+stato;
   a.tag.classList.toggle("sel",selected===a);
 }
 var projV=new THREE.Vector3();
 function placeTags(){
   var w=wrap.clientWidth,h=wrap.clientHeight;
+  if(!w||!h)return;
+  var items=[];
   agents.forEach(function(a){
-    if(!isHere(a)){a.tag.style.display="none";return;}
+    if(!isHere(a)){a.tag.style.display="none";a.tagX=null;return;}
     a.head.getWorldPosition(a.headWorld);
-    projV.copy(a.headWorld);projV.y+=0.52;projV.project(camera);
-    var x=(projV.x*0.5+0.5)*w;
-    var y=(-projV.y*0.5+0.5)*h;
-    x=Math.max(74,Math.min(w-74,x));
-    y=Math.max(64,Math.min(h-8,y));
-    a.tag.style.left=x+"px";a.tag.style.top=y+"px";
-    a.tag.style.display=projV.z<1?"block":"none";
+    projV.copy(a.headWorld);projV.y+=0.4;projV.project(camera);
+    if(projV.z>=1){a.tag.style.display="none";a.tagX=null;return;}
+    a.tag.style.display="block";
+    items.push({a:a,x:(projV.x*0.5+0.5)*w,y:(-projV.y*0.5+0.5)*h,
+      tw:a.tag.offsetWidth||70,th:a.tag.offsetHeight||19});
+  });
+  function clampItem(it){
+    it.x=Math.max(it.tw/2+3,Math.min(w-it.tw/2-3,it.x));
+    it.y=Math.max(54+it.th,Math.min(h-62,it.y));
+  }
+  items.forEach(clampItem);
+  /* separa i cartelli che si toccano: tutti e cinque i nomi restano
+     leggibili, Controllore compreso, senza coprire il villaggio */
+  for(var pass=0;pass<28;pass++){
+    var moved=false;
+    for(var i=0;i<items.length;i++)for(var j=i+1;j<items.length;j++){
+      var A=items[i],B=items[j];
+      var ox=(A.tw+B.tw)/2+4-Math.abs(A.x-B.x);
+      var oy=(A.th+B.th)/2+3-Math.abs(A.y-B.y);
+      if(ox<=0||oy<=0)continue;
+      moved=true;
+      if(oy<=ox){
+        var dy=(A.y<=B.y?-1:1)*oy/2;A.y+=dy;B.y-=dy;
+      }else{
+        var dx=(A.x<=B.x?-1:1)*ox/2;A.x+=dx;B.x-=dx;
+      }
+      clampItem(A);clampItem(B);
+    }
+    if(!moved)break;
+  }
+  items.forEach(function(it){
+    var a=it.a;
+    if(a.tagX==null){a.tagX=it.x;a.tagY=it.y;}
+    else{a.tagX+=(it.x-a.tagX)*0.55;a.tagY+=(it.y-a.tagY)*0.55;}
+    a.tag.style.left=a.tagX+"px";a.tag.style.top=a.tagY+"px";
   });
 }
 
@@ -1527,7 +1559,7 @@ function cancelCommute(){
    allenamento in villaggio -> lavoro in ufficio -> tempo libero in villaggio.
    All'apertura parte sempre dall'allenamento in villaggio, mai seduti in ufficio.
    Se navi dà un lavoro, il ciclo si ferma e vanno in ufficio finché finiscono. */
-var CYCLE_DUR={training:28000,work:38000,free:38000};
+var CYCLE_DUR={training:55000,work:40000,free:55000};
 var CYCLE_NEXT={training:"work",work:"free",free:"training"};
 var CYCLE_INFO={
   training:{icon:"🧠",name:"Allenamento in villaggio",next:"Poi: lavoro in ufficio"},
@@ -2616,7 +2648,7 @@ function animate(){
   });
   if(view==="village")neighbors.forEach(function(n,i){
     if(n.kind==="walk"&&!reduced){
-      var wp=walkPoint(t,1.15,1.45,-1,2.2);
+      var wp=walkPoint(t,0.92,1.18,-1,2.2);
       var dx=wp[0]-n.group.position.x,dz=wp[1]-n.group.position.z;
       n.group.position.x=wp[0];n.group.position.z=wp[1];
       if(Math.hypot(dx,dz)>0.001)n.group.rotation.y=Math.atan2(dx,dz);
