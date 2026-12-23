@@ -3454,7 +3454,7 @@ function createTask(title,sources){
     })
   };
   state.tasks.unshift(task);
-  doWork();
+  doWork();agents.forEach(function(a){if(a.status!=="stopped")a.status="working";});setView("office");
   diaryAdd("Nuovo lavoro al Capo: "+title);
   refreshAll();saveSaved();
   scheduleTask(task);
