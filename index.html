@@ -395,23 +395,23 @@ var STATUS={
 var agents=[
  {id:"capo",name:"Capo",role:"Decide e divide",roleShort:"Decide",action:"Divido il lavoro",status:"working",
   shirt:0x1f6f8b,card:"#0c3b3e",skin:0xc98a5e,hair:0x2b2118,roof:0xd96c47,wall:0xfff3da,scale:1.12,
-  house:[-0.55,-4.75],rot:0.06,relax:[-2.75,5.55],relaxFace:0.35,office:[0,-2.45],
-  train:[-3.35,4.9],trainFace:0.35,trainLabel:"Salti e stretching",trainIcon:"🏋️",
+  house:[-0.55,-4.75],rot:0.06,relax:[-2.75,5.55],relaxFace:0.35,office:[0,-2.45],officeFace:0,
+  train:[-3.55,4.75],trainFace:0.35,trainLabel:"Salti e stretching",trainIcon:"🏋️",
   trainText:"Allenamento fisico sul tappeto relax: salti e stretching in piedi, poi guida la squadra in ufficio.",
   doing:"È in ufficio al suo posto: decide, divide il lavoro tra gli agenti e controlla che nessuno faccia giri inutili.",
   relaxText:"Tempo libero nella zona relax del villaggio: amaca, cucina con la pentola sul fuoco e tavolo per mangiare. Parla con gli altri e si riposa.",
   last:"Ultimo lavoro: ha diviso i compiti della giornata."},
  {id:"cercatore",name:"Cercatore",role:"Cerca le fonti",roleShort:"Cerca",action:"Cerco le fonti",status:"working",
   shirt:0x2f6fd0,card:"#2f6fd0",skin:0xe8b48c,hair:0x171310,roof:0x7a4fa3,wall:0xf3e9fb,scale:0.85,
-  house:[-3.65,-2.65],rot:0.3,relax:[3.65,-0.45],relaxFace:0,office:[-3.15,-0.55],
-    train:[3.65,-0.45],trainFace:0,trainLabel:"Allenamento mentale · libro",trainIcon:"🧠",
+  house:[-3.65,-2.65],rot:0.3,relax:[3.65,-0.45],relaxFace:0,office:[-3.15,-0.55],officeFace:0.46,
+    train:[3.9,-1.05],trainFace:0,trainLabel:"Allenamento mentale · libro",trainIcon:"🧠",
   trainText:"Allenamento mentale in piedi al tavolino del caffè: legge il libro e ripassa le fonti nella testa.",
   doing:"È in ufficio al suo posto: cerca le informazioni e le fonti migliori da confrontare, senza inventare niente.",
   relaxText:"Tempo libero al tavolino del caffè nel villaggio: legge un libro e si allena mentalmente.",
   last:"Ultimo lavoro: ha raccolto le fonti da verificare."},
  {id:"costruttore",name:"Costruttore",role:"Costruisce e scrive",roleShort:"Costruisce",action:"Costruisco e scrivo",status:"working",
   shirt:0x7a4fa3,card:"#7a4fa3",skin:0xf0c8a0,hair:0x6b4423,roof:0xc0453e,wall:0xfdeee4,scale:0.85,
-  house:[3.7,-2.65],rot:-0.3,relax:[3.35,5.55],relaxFace:0.2,office:[3.15,-0.55],
+  house:[3.7,-2.65],rot:-0.3,relax:[3.35,5.55],relaxFace:0.2,office:[3.15,-0.55],officeFace:-0.46,
     train:[3.45,4.9],trainFace:0.2,trainLabel:"Ballo e movimento",trainIcon:"🎵",
   trainText:"Allenamento fisico sulla pista: balla e si muove con la musica, gambe e braccia in movimento.",
   doing:"È in ufficio al suo posto: costruisce e scrive usando le fonti del Cercatore, in italiano semplice e corretto.",
@@ -419,7 +419,7 @@ var agents=[
   last:"Ultimo lavoro: ha costruito la prima versione."},
  {id:"controllore",name:"Controllore",role:"Trova i buchi",roleShort:"Controlla",action:"Trovo i buchi",status:"working",
   shirt:0xd94f3d,card:"#d94f3d",skin:0xa96b42,hair:0x100d0b,roof:0x2e8b6e,wall:0xe6f4ec,scale:0.85,
-  house:[-3.85,3.35],rot:0.3,relax:[-0.2,2.3],relaxFace:0,office:[-2.25,1.65],
+  house:[-3.85,3.35],rot:0.3,relax:[-0.2,2.3],relaxFace:0,office:[-2.25,1.65],officeFace:0.42,
     train:[-0.2,2.3],trainFace:0,trainLabel:"Camminata intorno alla piazza",trainIcon:"🏃",
   trainText:"Allenamento fisico: cammina in giro intorno alla piazzetta, senza stare seduto.",
   doing:"È in ufficio al suo posto: trova i buchi nel lavoro e li fa rilavorare finché sono coperti. Prende solo il suo premio, non tutti.",
@@ -427,8 +427,8 @@ var agents=[
   last:"Ultimo lavoro: ha trovato i buchi e li ha fatti chiudere."},
  {id:"memoria",name:"Memoria",role:"Salva tutto",roleShort:"Salva",action:"Salvo tutto",status:"working",
   shirt:0x1e8a4f,card:"#1e8a4f",skin:0xd99e6f,hair:0x3a2a1a,roof:0xe0a52e,wall:0xfff6dd,scale:0.85,
-  house:[3.85,3.3],rot:-0.3,relax:[-2.05,2.25],relaxFace:-2.7,office:[2.25,1.65],
-    train:[-2.05,2.6],trainFace:-2.7,trainLabel:"Squat al mercato",trainIcon:"💪",
+  house:[3.85,3.3],rot:-0.3,relax:[-2.05,2.25],relaxFace:-2.7,office:[2.25,1.65],officeFace:-0.42,
+    train:[-2.35,2.85],trainFace:-2.7,trainLabel:"Squat al mercato",trainIcon:"💪",
   trainText:"Allenamento fisico vicino al mercato: squat in piedi, su e giù, prima di tornare a salvare tutto in ufficio.",
   doing:"È in ufficio al suo posto: salva risposte, fonti, premi e diario, così niente si perde.",
   relaxText:"Tempo libero al mercato del villaggio: fa la spesa alla bottega con la cesta.",
@@ -779,30 +779,44 @@ function house(agent){
     var y=0.82+Math.floor(i/5)*0.6;
     box(0.16,0.46,0.26,bookCols[i%6],-0.82+(i%5)*0.4,y,0.06,shelf,0.7);
   }
-  /* scrivania per ogni agente, con computer, sedia e targa colore */
+  /* Scrivania per ogni agente, girata un po' verso il centro così dal
+     telefono si vede il profilo da seduto: sedia scura larga con schienale
+     alto e braccioli (mai del colore della maglia, altrimenti sparisce),
+     scrivania più avanti così cosce orizzontali, ginocchia piegate e
+     scarpe a terra restano visibili. Nessuno sembra in piedi dietro. */
   agents.forEach(function(a){
+    var face=a.officeFace||0;
     var grp=new THREE.Group();
-    grp.position.set(a.office[0],0,a.office[1]+0.62);
+    grp.position.set(a.office[0]+Math.sin(face)*1.0,0,a.office[1]+Math.cos(face)*1.0);
+    grp.rotation.y=face;
     officeGroup.add(grp);
     var big=a.id==="capo"?1.25:1;
     box(1.55*big,0.09,0.72,0xa9743f,0,0.74,0,grp,0.65);
     [[-0.68,-0.28],[0.68,-0.28],[-0.68,0.28],[0.68,0.28]].forEach(function(p){
       box(0.08,0.72,0.08,0x7a5230,p[0]*big,0.36,p[1],grp,0.7);
     });
-    box(0.72,0.05,0.3,0x33454f,0,0.81,0.1,grp,0.45);
-    var lid=new THREE.Group();lid.position.set(0,0.82,0.26);lid.rotation.x=-0.18;grp.add(lid);
+    box(0.72,0.05,0.3,0x33454f,0,0.81,-0.32,grp,0.45);
+    var lid=new THREE.Group();lid.position.set(0,0.82,-0.14);lid.rotation.x=-0.18;grp.add(lid);
     box(0.78,0.52,0.04,a.shirt,0,0.26,0,lid,0.45);
     var scr=new THREE.Mesh(new THREE.PlaneGeometry(0.68,0.42),
       new THREE.MeshStandardMaterial({color:0xbfe3f2,emissive:0x9fd0e8,emissiveIntensity:0.7,roughness:0.3}));
     scr.position.set(0,0.26,-0.025);scr.rotation.y=Math.PI;lid.add(scr);
     a.screenMat=scr.material;
-    cyl(0.065,0.055,0.12,0xffffff,-0.58*big,0.85,0.05,grp);
-    box(0.3,0.03,0.4,0xffffff,0.58*big,0.8,0.02,grp,0.9).rotation.y=0.25;
+    cyl(0.065,0.055,0.12,0xffffff,-0.58*big,0.85,-0.25,grp);
+    box(0.3,0.03,0.4,0xffffff,0.58*big,0.8,-0.22,grp,0.9).rotation.y=0.25;
     box(0.62,0.16,0.05,a.shirt,0,0.6,0.39,grp,0.6);
-    var chair=new THREE.Group();chair.position.set(0,0,-0.72);grp.add(chair);
-    box(0.56,0.09,0.52,a.shirt,0,0.48,0,chair,0.65);
-    box(0.56,0.62,0.09,a.shirt,0,0.9,-0.26,chair,0.65);
-    cyl(0.05,0.05,0.44,0x5b7680,0,0.24,0,chair);
+    var chair=new THREE.Group();chair.position.set(0,0,-1.0);grp.add(chair);
+    box(0.92,0.1,0.62,0x33454f,0,0.46,-0.02,chair,0.6);
+    box(0.78,0.05,0.52,a.shirt,0,0.52,-0.02,chair,0.65);
+    box(0.98,0.95,0.1,0x33454f,0,1.02,-0.38,chair,0.6);
+    box(0.62,0.72,0.05,a.shirt,0,1.02,-0.32,chair,0.65);
+    box(0.52,0.2,0.09,0x33454f,0,1.6,-0.38,chair,0.6);
+    [-0.54,0.54].forEach(function(x){
+      box(0.09,0.07,0.52,0x33454f,x,0.72,0.02,chair,0.6);
+      box(0.07,0.24,0.07,0x5b7680,x,0.58,0.2,chair,0.5);
+    });
+    cyl(0.055,0.055,0.42,0x5b7680,0,0.22,-0.04,chair);
+    cyl(0.36,0.4,0.05,0x33454f,0,0.03,-0.04,chair,20);
     grp.traverse(function(o){o.userData.agentId=a.id;});
     a.officeGroup=grp;
   });
@@ -811,12 +825,14 @@ function house(agent){
 function character(agent){
   var grp=new THREE.Group();scene.add(grp);
   var body=new THREE.Group();grp.add(body);
-  agent.legs=[];
+  agent.legs=[];agent.knees=[];
   [-0.15,0.15].forEach(function(x){
     var hip=new THREE.Group();hip.position.set(x,0.86,0);body.add(hip);
-    cyl(0.105,0.09,0.74,0x2c3e50,0,-0.38,0,hip);
-    box(0.17,0.1,0.3,0xffffff,0,-0.8,0.06,hip,0.5);
-    agent.legs.push(hip);
+    cyl(0.105,0.09,0.4,0x2c3e50,0,-0.19,0,hip);
+    var knee=new THREE.Group();knee.position.set(0,-0.38,0);hip.add(knee);
+    cyl(0.085,0.075,0.4,0x2c3e50,0,-0.19,0,knee);
+    box(0.17,0.1,0.3,0xffffff,0,-0.41,0.06,knee,0.5);
+    agent.legs.push(hip);agent.knees.push(knee);
   });
   var torso=new THREE.Mesh(new THREE.CapsuleGeometry(0.3,0.4,6,18),mat(agent.shirt,0.65));
   torso.position.y=1.22;torso.castShadow=true;body.add(torso);
@@ -835,8 +851,8 @@ function character(agent){
   });
   var headGrp=new THREE.Group();headGrp.position.y=1.92;body.add(headGrp);
   sph(0.29,agent.skin,0,0,0,headGrp,0.55);
-  var hair=sph(0.305,agent.hair,0,0.09,-0.045,headGrp,0.85);
-  hair.scale.set(1,0.82,1);
+  var hair=sph(0.305,agent.hair,0,0.13,-0.085,headGrp,0.85);
+  hair.scale.set(1,0.78,0.95);
   sph(0.042,0x1c1c1c,-0.105,0.02,0.265,headGrp,0.35);
   sph(0.042,0x1c1c1c,0.105,0.02,0.265,headGrp,0.35);
   sph(0.052,0xe89a8a,-0.18,-0.09,0.22,headGrp,0.7).scale.z=0.5;
@@ -902,7 +918,7 @@ function character(agent){
     agent.bubbleFreeTex=bubbleTex(symbols[agent.id]);
     agent.bubbleTrainTex=bubbleTex(trainSymbols[agent.id]||symbols[agent.id]);
     var bubble=new THREE.Sprite(new THREE.SpriteMaterial({map:agent.bubbleTrainTex,transparent:true,depthWrite:false}));
-    bubble.position.set(0.44,2.42,0);bubble.scale.set(0.38,0.38,1);
+    bubble.position.set(0.54,2.28,0);bubble.scale.set(0.3,0.3,1);
     bubble.visible=false;grp.add(bubble);agent.bubble=bubble;
   }
   grp.scale.setScalar(0.98);
@@ -1268,7 +1284,7 @@ function targetFor(a){
   return a.relax;
 }
 function idleFaceFor(a){
-  if(placeOf(a)==="office")return 0;
+  if(placeOf(a)==="office")return a.officeFace||0;
   if(a.status==="training"&&a.trainFace!=null)return a.trainFace;
   return a.relaxFace!=null?a.relaxFace:0.25;
 }
@@ -1285,7 +1301,7 @@ function teleportAgents(){
 teleportAgents();
 
 /* camera e interazione */
-var camHome={office:{az:0,pol:0.95,target:new THREE.Vector3(0,0.7,-0.2)},
+var camHome={office:{az:0,pol:1.08,target:new THREE.Vector3(0,0.55,-0.2)},
              village:{az:0.12,pol:0.94,target:new THREE.Vector3(0,0.45,0.35)}};
 var cam={az:camHome[view].az,pol:camHome[view].pol,radius:22,target:camHome[view].target.clone()};
 var userZoomed=false;
@@ -1396,43 +1412,54 @@ function placeTags(){
   if(!w||!h)return;
   var items=[];
   agents.forEach(function(a){
-    if(!isHere(a)){a.tag.style.display="none";a.tagX=null;return;}
+    if(!isHere(a)){a.tag.style.display="none";a.tagX=null;a.tagDX=null;return;}
     a.head.getWorldPosition(a.headWorld);
     projV.copy(a.headWorld);projV.y+=0.4;projV.project(camera);
-    if(projV.z>=1){a.tag.style.display="none";a.tagX=null;return;}
+    if(projV.z>=1){a.tag.style.display="none";a.tagX=null;a.tagDX=null;return;}
     a.tag.style.display="block";
     items.push({a:a,x:(projV.x*0.5+0.5)*w,y:(-projV.y*0.5+0.5)*h,
       tw:a.tag.offsetWidth||70,th:a.tag.offsetHeight||19});
   });
-  function clampItem(it){
-    it.x=Math.max(it.tw/2+3,Math.min(w-it.tw/2-3,it.x));
-    it.y=Math.max(54+it.th,Math.min(h-62,it.y));
+  function clampXY(it,x,y){
+    return [Math.max(it.tw/2+3,Math.min(w-it.tw/2-3,x)),
+            Math.max(54+it.th,Math.min(h-64,y))];
   }
-  items.forEach(clampItem);
-  /* separa i cartelli che si toccano: tutti e cinque i nomi restano
-     leggibili, Controllore compreso, senza coprire il villaggio */
-  for(var pass=0;pass<28;pass++){
-    var moved=false;
-    for(var i=0;i<items.length;i++)for(var j=i+1;j<items.length;j++){
-      var A=items[i],B=items[j];
-      var ox=(A.tw+B.tw)/2+4-Math.abs(A.x-B.x);
-      var oy=(A.th+B.th)/2+3-Math.abs(A.y-B.y);
-      if(ox<=0||oy<=0)continue;
-      moved=true;
-      if(oy<=ox){
-        var dy=(A.y<=B.y?-1:1)*oy/2;A.y+=dy;B.y-=dy;
-      }else{
-        var dx=(A.x<=B.x?-1:1)*ox/2;A.x+=dx;B.x-=dx;
-      }
-      clampItem(A);clampItem(B);
-    }
-    if(!moved)break;
-  }
+  /* Cartelli mai sovrapposti, anche a 390px e mentre camminano: per
+     ognuno si provano tanti piccoli spostamenti intorno alla testa e si
+     prende il posto libero più vicino (6px di aria dagli altri cartelli),
+     con un piccolo premio per restare dal lato del fotogramma prima,
+     così non saltano da una parte all'altra. Sotto la testa costa di
+     più: il cartello sta sopra, attaccato alla persona. */
+  var offsets=[];
+  for(var dy=-96;dy<=48;dy+=12)
+    for(var dx=-126;dx<=126;dx+=18)
+      offsets.push([dx,dy]);
+  items.sort(function(p,q){return (p.y-q.y)||(p.x-q.x);});
+  var placed=[];
   items.forEach(function(it){
-    var a=it.a;
-    if(a.tagX==null){a.tagX=it.x;a.tagY=it.y;}
-    else{a.tagX+=(it.x-a.tagX)*0.55;a.tagY+=(it.y-a.tagY)*0.55;}
-    a.tag.style.left=a.tagX+"px";a.tag.style.top=a.tagY+"px";
+    var best=null,bestOverlap=Infinity,bestCost=Infinity;
+    for(var k=0;k<offsets.length;k++){
+      var xy=clampXY(it,it.x+offsets[k][0],it.y+offsets[k][1]);
+      var overlap=0;
+      for(var m=0;m<placed.length;m++){
+        var P=placed[m];
+        var ox=(it.tw+P.tw)/2+6-Math.abs(xy[0]-P.x);
+        var oy=(it.th+P.th)/2+6-Math.abs(xy[1]-P.y);
+        if(ox>0&&oy>0)overlap+=ox*oy;
+      }
+      var ddx=xy[0]-it.x,ddy=xy[1]-it.y;
+      var cost=Math.abs(ddx)*1.4+Math.abs(ddy)+(ddy>0?ddy*1.8:0);
+      if(it.a.tagDX!=null)
+        cost+=0.35*(Math.abs(ddx-it.a.tagDX)+Math.abs(ddy-it.a.tagDY));
+      if(overlap<bestOverlap||(overlap===bestOverlap&&cost<bestCost)){
+        best=xy;bestOverlap=overlap;bestCost=cost;
+      }
+    }
+    it.a.tagDX=best[0]-it.x;it.a.tagDY=best[1]-it.y;
+    it.x=best[0];it.y=best[1];
+    placed.push(it);
+    it.a.tagX=it.x;it.a.tagY=it.y;
+    it.a.tag.style.left=it.x+"px";it.a.tag.style.top=it.y+"px";
   });
 }
 
@@ -2555,9 +2582,10 @@ function animate(){
       a.group.position.set(capoCar.position.x,-0.4,capoCar.position.z);
       a.group.rotation.y=capoCar.rotation.y;
       a.arms[0].rotation.x=-0.85;a.arms[1].rotation.x=-0.85;
-      a.legs[0].rotation.x=0;a.legs[1].rotation.x=0;
+      a.legs[0].rotation.x=-1.3;a.legs[1].rotation.x=-1.3;
+      a.knees[0].rotation.x=1.2;a.knees[1].rotation.x=1.2;
       a.legs[0].rotation.z=0;a.legs[1].rotation.z=0;
-      a.body.position.y=0;a.moving=false;
+      a.body.position.y=-0.3;a.moving=false;
       return;
     }
     var target=targetFor(a);
@@ -2580,22 +2608,37 @@ function animate(){
     var walk=a.moving?Math.sin(t*9+i*2):0;
     a.legs[0].rotation.x=walk*0.55;
     a.legs[1].rotation.x=-walk*0.55;
+    a.knees[0].rotation.x=a.moving?Math.max(0,-walk)*0.75:0;
+    a.knees[1].rotation.x=a.moving?Math.max(0,walk)*0.75:0;
     a.body.position.y=a.moving?Math.abs(Math.sin(t*9+i*2))*0.05
       :(dancing?Math.abs(Math.sin(t*6))*0.14:0);
     var working=a.status==="working"&&placeOf(a)==="office"&&!a.moving;
     var relaxing=(a.status==="waiting"||a.status==="done")&&placeOf(a)==="village"&&!a.moving;
     var training=a.status==="training"&&placeOf(a)==="village"&&!a.moving;
     a.legs[0].rotation.z=0;a.legs[1].rotation.z=0;a.head.rotation.x=0;
+    /* In ufficio stanno SEDUTI alla scrivania: corpo abbassato sulla
+       sedia (centrata sotto di loro), cosce in avanti sotto il piano,
+       ginocchia piegate e piedi a terra. Nessuno in piedi dietro la
+       scrivania, nemmeno se fermato o con movimento ridotto. */
+    var seated=placeOf(a)==="office"&&!a.moving;
+    if(seated){
+      a.body.position.y=-0.34;
+      a.legs[0].rotation.x=-1.45;a.legs[1].rotation.x=-1.45;
+      a.knees[0].rotation.x=1.32;a.knees[1].rotation.x=1.32;
+      a.legs[0].rotation.z=-0.28;a.legs[1].rotation.z=0.28;
+    }
     if(a.moving){
       a.arms[0].rotation.x=-walk*0.5;
       a.arms[1].rotation.x=walk*0.5;
       a.arms[0].rotation.z=0;a.arms[1].rotation.z=0;
       a.body.rotation.z=0;
     }else if(working&&!reduced){
-      a.arms[0].rotation.x=-0.55+Math.sin(t*8+i*2)*0.13;
-      a.arms[1].rotation.x=-0.55+Math.sin(t*8+i*2+Math.PI)*0.13;
-      a.arms[0].rotation.z=0.12;a.arms[1].rotation.z=-0.12;
+      /* seduto: braccia in avanti sul piano, mani sulla tastiera */
+      a.arms[0].rotation.x=-1.02+Math.sin(t*8+i*2)*0.13;
+      a.arms[1].rotation.x=-1.02+Math.sin(t*8+i*2+Math.PI)*0.13;
+      a.arms[0].rotation.z=0.18;a.arms[1].rotation.z=-0.18;
       a.body.rotation.z=0;
+      a.head.rotation.x=0.14;
     }else if(dancing){
       a.arms[0].rotation.x=-2.7+Math.sin(t*6)*0.4;
       a.arms[1].rotation.x=-2.7+Math.sin(t*6+Math.PI)*0.4;
@@ -2621,6 +2664,7 @@ function animate(){
         var squat=(Math.sin(t*3.4)+1)/2;
         a.body.position.y=-squat*0.34;
         a.legs[0].rotation.x=-squat*0.75;a.legs[1].rotation.x=-squat*0.75;
+        a.knees[0].rotation.x=squat*0.65;a.knees[1].rotation.x=squat*0.65;
         a.arms[0].rotation.x=-1.35+squat*0.25;a.arms[1].rotation.x=-1.35+squat*0.25;
         a.arms[0].rotation.z=0.12;a.arms[1].rotation.z=-0.12;
         a.body.rotation.z=0;
@@ -2636,6 +2680,11 @@ function animate(){
       a.arms[1].rotation.x=-2.4+Math.sin(t*5+i*2)*0.35;
       a.arms[0].rotation.z=0.1;a.arms[1].rotation.z=-0.35;
       a.body.rotation.z=Math.sin(t*1.8+i)*0.03;
+    }else if(seated){
+      /* fermato o movimento ridotto: resta seduto, mani sul piano */
+      a.arms[0].rotation.x=-0.85;a.arms[1].rotation.x=-0.85;
+      a.arms[0].rotation.z=0.16;a.arms[1].rotation.z=-0.16;
+      a.body.rotation.z=0;
     }else{
       a.arms[0].rotation.x=-0.08;a.arms[1].rotation.x=-0.08;
       a.arms[0].rotation.z=0.06;a.arms[1].rotation.z=-0.06;
@@ -2654,6 +2703,8 @@ function animate(){
       if(Math.hypot(dx,dz)>0.001)n.group.rotation.y=Math.atan2(dx,dz);
       n.legs[0].rotation.x=Math.sin(t*7)*0.5;
       n.legs[1].rotation.x=-Math.sin(t*7)*0.5;
+      n.knees[0].rotation.x=Math.max(0,-Math.sin(t*7))*0.7;
+      n.knees[1].rotation.x=Math.max(0,Math.sin(t*7))*0.7;
       n.arms[0].rotation.x=-Math.sin(t*7)*0.4;
       n.arms[1].rotation.x=Math.sin(t*7)*0.4;
       n.body.position.y=Math.abs(Math.sin(t*7))*0.04;
