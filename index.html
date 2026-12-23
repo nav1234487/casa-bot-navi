@@ -3459,10 +3459,7 @@ function createTask(title,sources){
     })
   };
   state.tasks.unshift(task);
-  freezeLife();lifeState.workHold=true;
-  agents.forEach(function(a){a.status="working";a.prevStatus=null;});
-  setView("office");
-  updateLifeUI();
+  doWork();
   diaryAdd("Nuovo lavoro al Capo: "+title);
   refreshAll();saveSaved();
   scheduleTask(task);
