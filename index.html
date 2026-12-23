@@ -282,7 +282,7 @@
       <button type="button" class="toggle" id="listenToggle"></button>
       <button type="button" class="toggle" id="voiceToggle"></button>
     </div>
-    <p class="honest">Cervello vero Cloudflare gratis, protetto. Dati villaggio solo su questo telefono. I messaggi restano nella scheda <b>Messaggi</b>.</p>
+    <p class="honest">Cervello vero Cloudflare gratis, protetto. Villaggio sul telefono; chat/lavori vanno a Cloudflare AI. I messaggi restano nella scheda <b>Messaggi</b>.</p>
   </section>
 
   <section class="card tabPanel" id="tabLavoro" aria-label="Dai un lavoro">
@@ -3472,11 +3472,11 @@ var BRAIN="https://casa-bot-brain.navi-casa-bot.workers.dev";
 function scheduleTask(task){if(task.started)return;task.started=true;runTask(task);}
 async function runTask(task){
  try{
-  var r=await fetch(BRAIN+"/work",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({job:task.title+(task.sources&&task.sources.length?"\nFonti inserite da navi:\n"+task.sources.join("\n"):"")})});
+  var r=await fetch(BRAIN+"/work",{method:"POST",headers:{"Content-Type":"application/json"},signal:(AbortSignal.timeout?AbortSignal.timeout(90000):undefined),body:JSON.stringify({job:task.title+(task.sources&&task.sources.length?"\nFonti inserite da navi:\n"+task.sources.join("\n"):"")})});
   var d=await r.json().catch(function(){return{};});
   if(!r.ok||!d.deliverable||d.deliverable.length<40)throw new Error(d.error||"Lavoro non consegnato");
-  state.answers.unshift({id:"a"+Date.now(),title:task.title,text:d.deliverable,sources:task.sources||[],created:Date.now()});
-  saveSaved();if(!localStorage.getItem(STORE_KEY))throw new Error("Salvataggio non riuscito");task.steps.forEach(function(x){x.state="done";});task.step=task.steps.length;task.status="completato";
+  var ansId="a"+Date.now();state.answers.unshift({id:ansId,title:task.title,text:d.deliverable,sources:task.sources||[],created:Date.now()});
+  saveSaved();var chk=JSON.parse(localStorage.getItem(STORE_KEY)||"{}");if(!(chk.answers||[]).some(function(x){return x.id===ansId;}))throw new Error("Salvataggio non riuscito");task.steps.forEach(function(x){x.state="done";});task.step=task.steps.length;task.status="completato";
   ["capo","cercatore","costruttore","controllore","memoria"].forEach(function(id){awardMedal(agentById(id),"lavoro vero consegnato — «"+task.title+"»");});
   diaryAdd("Lavoro vero consegnato e salvato: "+task.title);
   pushChat("capo","Fatto, navi: lavoro vero consegnato in Salvati. Premi dati solo adesso, dopo consegna.",{unread:true});
@@ -3563,7 +3563,7 @@ function renderTasks(){
     box.appendChild(item);
   });
 }
-function downloadPdf(ans){var lines=(ans.title+"\n\n"+ans.text).replace(/[^\x20-\x7E\n]/g," ").split("\n");var pages=[];for(var i=0;i<lines.length;i+=45)pages.push(lines.slice(i,i+45));var objs=[];function esc(t){return t.replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)").slice(0,95);}var content=pages.map(function(pg){return "BT /F1 11 Tf 50 790 Td 14 TL "+pg.map(function(l){return "("+esc(l)+") Tj T*";}).join(" ")+" ET";});objs[1]="<< /Type /Catalog /Pages 2 0 R >>";objs[2]="<< /Type /Pages /Kids ["+pages.map(function(_,i){return (3+i*2)+" 0 R";}).join(" ")+"] /Count "+pages.length+" >>";pages.forEach(function(_,i){objs[3+i*2]="<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 "+(3+pages.length*2)+" 0 R >> >> /Contents "+(4+i*2)+" 0 R >>";objs[4+i*2]="<< /Length "+content[i].length+" >>\nstream\n"+content[i]+"\nendstream";});objs[3+pages.length*2]="<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>";var out="%PDF-1.4\n",off=[];for(var j=1;j<objs.length;j++){off[j]=out.length;out+=j+" 0 obj\n"+objs[j]+"\nendobj\n";}var xref=out.length;out+="xref\n0 "+objs.length+"\n0000000000 65535 f \n";for(var k=1;k<objs.length;k++)out+=String(off[k]).padStart(10,"0")+" 00000 n \n";out+="trailer << /Size "+objs.length+" /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF";var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([out],{type:"application/pdf"}));a.download="casa-bot-lavoro.pdf";a.click();}
+function downloadPdf(ans){var raw=(ans.title+"\n\n"+ans.text).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^\x20-\x7E\n]/g," ");var lines=[];raw.split("\n").forEach(function(l){while(l.length>92){var cut=l.lastIndexOf(" ",92);if(cut<40)cut=92;lines.push(l.slice(0,cut));l=l.slice(cut).trim();}lines.push(l);});var pages=[];for(var i=0;i<lines.length;i+=45)pages.push(lines.slice(i,i+45));var objs=[];function esc(t){return t.replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)").slice(0,95);}var content=pages.map(function(pg){return "BT /F1 11 Tf 50 790 Td 14 TL "+pg.map(function(l){return "("+esc(l)+") Tj T*";}).join(" ")+" ET";});objs[1]="<< /Type /Catalog /Pages 2 0 R >>";objs[2]="<< /Type /Pages /Kids ["+pages.map(function(_,i){return (3+i*2)+" 0 R";}).join(" ")+"] /Count "+pages.length+" >>";pages.forEach(function(_,i){objs[3+i*2]="<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 "+(3+pages.length*2)+" 0 R >> >> /Contents "+(4+i*2)+" 0 R >>";objs[4+i*2]="<< /Length "+content[i].length+" >>\nstream\n"+content[i]+"\nendstream";});objs[3+pages.length*2]="<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>";var out="%PDF-1.4\n",off=[];for(var j=1;j<objs.length;j++){off[j]=out.length;out+=j+" 0 obj\n"+objs[j]+"\nendobj\n";}var xref=out.length;out+="xref\n0 "+objs.length+"\n0000000000 65535 f \n";for(var k=1;k<objs.length;k++)out+=String(off[k]).padStart(10,"0")+" 00000 n \n";out+="trailer << /Size "+objs.length+" /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF";var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([out],{type:"application/pdf"}));a.download="casa-bot-lavoro.pdf";a.click();}
 function renderAnswers(){
   var box=$("answerList");box.innerHTML="";
   if(!state.answers.length){
@@ -4110,7 +4110,7 @@ async function sendChat(text,viaVoice){
  var local=/lavoriamo|tempo libero|allenatevi|clima|premi|medagli/i.test(text);
  var reply;
  if(local){reply=a.id==="capo"?capoReply(text):agentReply(a,text);}
- else{try{var r=await fetch(BRAIN+"/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({agent:a.name,message:text})});var d=await r.json().catch(function(){return{};});reply=r.ok&&d.text?d.text:(d.error||"Cervello non risponde, riprova.");}catch(e){reply="Cervello non raggiungibile, riprova tra poco.";}}
+ else{try{var r=await fetch(BRAIN+"/chat",{method:"POST",headers:{"Content-Type":"application/json"},signal:(AbortSignal.timeout?AbortSignal.timeout(45000):undefined),body:JSON.stringify({agent:a.name,message:text})});var d=await r.json().catch(function(){return{};});reply=r.ok&&d.text?d.text:(d.error||"Cervello non risponde, riprova.");}catch(e){reply="Cervello non raggiungibile, riprova tra poco.";}}
  var theirs=pushChat(a.id,reply,{transient:false});showTransient([mine,theirs]);speak(reply,false,PITCH[a.id]);
 }
 $("chatSend").addEventListener("click",function(){
