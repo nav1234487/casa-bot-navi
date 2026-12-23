@@ -3278,7 +3278,7 @@ function doWork(){
   agents.forEach(function(a){
     if(a.status!=="stopped"){a.status="working";a.prevStatus=null;}
   });
-  if(view==="village"&&capoWasFree&&carAtHome&&!reduced){
+  if(false){
     diaryAdd("Lavoriamo: il Capo va in macchina da casa all'ufficio, gli altri ai loro posti.");
     refreshAll();saveSaved();updateLifeUI();
     startCommute(1,false);
