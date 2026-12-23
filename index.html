@@ -3478,7 +3478,7 @@ async function runTask(task){
   var ansId="a"+Date.now();state.answers.unshift({id:ansId,title:task.title,text:d.deliverable,sources:task.sources||[],created:Date.now()});
   saveSaved();var chk=JSON.parse(localStorage.getItem(STORE_KEY)||"{}");if(!(chk.answers||[]).some(function(x){return x.id===ansId;}))throw new Error("Salvataggio non riuscito");task.steps.forEach(function(x){x.state="done";});task.step=task.steps.length;task.status="completato";
   ["capo","cercatore","costruttore","controllore","memoria"].forEach(function(id){awardMedal(agentById(id),"lavoro vero consegnato — «"+task.title+"»");});
-  diaryAdd("Lavoro vero consegnato e salvato: "+task.title);
+  saveSaved();var chk2=JSON.parse(localStorage.getItem(STORE_KEY)||"{}");if(!(chk2.tasks||[]).some(function(x){return x.id===task.id&&x.status==="completato";}))throw new Error("Salvataggio premi non riuscito");diaryAdd("Lavoro vero consegnato e salvato: "+task.title);
   pushChat("capo","Fatto, navi: lavoro vero consegnato in Salvati. Premi dati solo adesso, dopo consegna.",{unread:true});
   if(!state.tasks.some(function(x){return x.status==="in corso"&&x!==task;}))returnToVillage("life");
  }catch(e){task.status="errore";task.steps.forEach(function(x){if(x.state==="doing")x.state="pending";});pushChat("capo","Navi, lavoro NON completato: "+e.message+". Nessun premio dato.",{unread:true});returnToVillage("life");}
@@ -4574,9 +4574,7 @@ if(openTask){
 refreshAll();
 setChatWith(state.chatWith,false,false);
 if(firstTime)showTransient(state.chat.slice(-1));else clearChatNow();
-state.tasks.forEach(function(task){
-  if(task.status==="in corso")scheduleTask(task);
-});
+state.tasks.forEach(function(task){if(task.status==="in corso"){task.status="interrotto";task.started=false;}});saveSaved();
 resize();
 animate();
 })();
