@@ -4107,7 +4107,7 @@ function agentReply(a,text){
 }
 async function sendChat(text,viaVoice){
  lastInputWasVoice=!!viaVoice;var a=partner();var mine=pushChat("me",text,{transient:false});
- var local=/lavoriamo|tempo libero|allenatevi|clima|premi|medagli/i.test(text);
+ if(/crea|prepara|pdf|domande|quiz|lavoro/i.test(text)){createTask(text,[]);openSection("secCompiti");var rr="Ricevuto navi, lavoro vero in ufficio. Finito lo trovi in Salvati, con Scarica PDF.";var tt=pushChat(a.id,rr,{transient:false});showTransient([mine,tt]);speak(rr,false,PITCH[a.id]);return;} var local=/lavoriamo|tempo libero|allenatevi|clima|premi|medagli/i.test(text);
  var reply;
  if(local){reply=a.id==="capo"?capoReply(text):agentReply(a,text);}
  else{try{var r=await fetch(BRAIN+"/chat",{method:"POST",headers:{"Content-Type":"application/json"},signal:(AbortSignal.timeout?AbortSignal.timeout(45000):undefined),body:JSON.stringify({agent:a.name,message:text})});var d=await r.json().catch(function(){return{};});reply=r.ok&&d.text?d.text:(d.error||"Cervello non risponde, riprova.");}catch(e){reply="Cervello non raggiungibile, riprova tra poco.";}}
