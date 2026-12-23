@@ -282,7 +282,7 @@
       <button type="button" class="toggle" id="listenToggle"></button>
       <button type="button" class="toggle" id="voiceToggle"></button>
     </div>
-    <p class="honest">Risposte semplici sul tuo telefono, gratis, senza internet. I messaggi restano nella scheda <b>Messaggi</b>.</p>
+    <p class="honest">Cervello vero Cloudflare gratis, protetto. Dati villaggio solo su questo telefono. I messaggi restano nella scheda <b>Messaggi</b>.</p>
   </section>
 
   <section class="card tabPanel" id="tabLavoro" aria-label="Dai un lavoro">
@@ -3468,70 +3468,21 @@ function createTask(title,sources){
   scheduleTask(task);
   return task;
 }
-function scheduleTask(task){
-  if(taskTimers[task.id])return;
-  taskTimers[task.id]=setTimeout(function(){
-    delete taskTimers[task.id];
-    advanceTask(task);
-  },2800);
-}
-function advanceTask(task){
-  if(task.status!=="in corso")return;
-  var cur=task.steps[task.step];
-  if(cur){
-    cur.state="done";
-    awardMedal(agentById(cur.agent),cur.label.toLowerCase()+" — «"+task.title+"»");
-    addMessage(cur.agent,cur.agent,
-      "Navi, ho finito il mio passo per «"+task.title+"»: "+cur.label+". Lo lascio qui in Messaggi, così lo controlli quando vuoi.",
-      {transient:false,unread:true});
-    task.step++;
-  }
-  if(task.step>=task.steps.length){
-    task.status="completato";
-    var answer=buildAnswer(task);
-    state.answers.unshift(answer);
-    diaryAdd("Lavoro completato e salvato da Memoria: "+task.title);
-    var stillBusy=state.tasks.some(function(x){return x.status==="in corso";});
-    if(stillBusy){
-      agents.forEach(function(a){a.status="working";a.prevStatus=null;});
-      pushChat("capo","Fatto, navi: «"+task.title+"» è completato e Memoria ha salvato la risposta. C'è ancora un altro lavoro: restiamo in ufficio finché finiamo anche quello.",{unread:true});
-      setView("office");
-    }else{
-      pushChat("capo","Fatto, navi: «"+task.title+"» è completato. Il Controllore ha trovato i buchi, il Costruttore li ha coperti e Memoria ha salvato la risposta in Salvati / Risposte. Adesso torniamo alla nostra vita nel villaggio, ognuno con le sue cose.",{unread:true});
-      returnToVillage("life");
-    }
-    refreshAll();saveSaved();
-    return;
-  }
-  task.steps[task.step].state="doing";
-  var who=agentById(task.steps[task.step].agent);
-  who.status="working";
-  refreshAll();saveSaved();
-  scheduleTask(task);
-}
-function buildAnswer(task){
-  var lines=[
-    "Lavoro: "+task.title,
-    "",
-    "Come lo abbiamo fatto in ufficio:",
-    "1. Capo ha diviso il lavoro in passi.",
-    "2. Cercatore ha cercato le fonti migliori da confrontare.",
-    "3. Costruttore ha costruito e scritto la prima versione.",
-    "4. Controllore ha trovato i buchi.",
-    "5. Costruttore ha rilavorato e coperto i buchi.",
-    "6. Memoria ha salvato questa risposta.",
-    ""
-  ];
-  if(task.sources&&task.sources.length){
-    lines.push("Fonti vere inserite da te:");
-    task.sources.forEach(function(s){lines.push("- "+s);});
-  }else{
-    lines.push("Fonti: nessuna inserita. Non ne inventiamo: per la ricerca vera su internet serve collegare Nav vero.");
-  }
-  lines.push("");
-  lines.push("Nota onesta: questa risposta è preparata sul tuo telefono con regole semplici, gratis. Il lavoro vero e completo lo fa Nav quando lo colleghi.");
-  return {id:"a"+Date.now(),title:task.title,text:lines.join("\n"),
-    sources:task.sources||[],created:Date.now()};
+var BRAIN="https://casa-bot-brain.navi-casa-bot.workers.dev";
+function scheduleTask(task){if(task.started)return;task.started=true;runTask(task);}
+async function runTask(task){
+ try{
+  var r=await fetch(BRAIN+"/work",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({job:task.title+(task.sources&&task.sources.length?"\nFonti inserite da navi:\n"+task.sources.join("\n"):"")})});
+  var d=await r.json().catch(function(){return{};});
+  if(!r.ok||!d.deliverable||d.deliverable.length<40)throw new Error(d.error||"Lavoro non consegnato");
+  state.answers.unshift({id:"a"+Date.now(),title:task.title,text:d.deliverable,sources:task.sources||[],created:Date.now()});
+  task.steps.forEach(function(x){x.state="done";});task.step=task.steps.length;task.status="completato";
+  ["capo","cercatore","costruttore","controllore","memoria"].forEach(function(id){awardMedal(agentById(id),"lavoro vero consegnato — «"+task.title+"»");});
+  diaryAdd("Lavoro vero consegnato e salvato: "+task.title);
+  pushChat("capo","Fatto, navi: lavoro vero consegnato in Salvati. Premi dati solo adesso, dopo consegna.",{unread:true});
+  returnToVillage("life");
+ }catch(e){task.status="errore";task.steps.forEach(function(x){if(x.state==="doing")x.state="pending";});pushChat("capo","Navi, lavoro NON completato: "+e.message+". Nessun premio dato.",{unread:true});returnToVillage("life");}
+ refreshAll();saveSaved();
 }
 $("taskBtn").addEventListener("click",function(){
   var title=$("taskInput").value.trim();
@@ -4153,14 +4104,13 @@ function agentReply(a,text){
   }
   return "Ho capito, navi: «"+text+"». Io sono "+a.name+" e il mio lavoro è "+a.role.toLowerCase()+". Se è un lavoro, dimmi «crea…» o «prepara…» e lo dividiamo tra tutti. Onesto: qui rispondo con regole semplici sul tuo telefono, gratis, senza internet vero.";
 }
-function sendChat(text,viaVoice){
-  lastInputWasVoice=!!viaVoice;
-  var a=partner();
-  var mine=pushChat("me",text,{transient:false});
-  var reply=a.id==="capo"?capoReply(text):agentReply(a,text);
-  var theirs=pushChat(a.id,reply,{transient:false});
-  showTransient([mine,theirs]);
-  speak(reply,false,PITCH[a.id]);
+async function sendChat(text,viaVoice){
+ lastInputWasVoice=!!viaVoice;var a=partner();var mine=pushChat("me",text,{transient:false});
+ var local=/lavoriamo|tempo libero|allenatevi|clima|premi|medagli/i.test(text);
+ var reply;
+ if(local){reply=a.id==="capo"?capoReply(text):agentReply(a,text);}
+ else{try{var r=await fetch(BRAIN+"/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({agent:a.name,message:text})});var d=await r.json().catch(function(){return{};});reply=r.ok&&d.text?d.text:(d.error||"Cervello non risponde, riprova.");}catch(e){reply="Cervello non raggiungibile, riprova tra poco.";}}
+ var theirs=pushChat(a.id,reply,{transient:false});showTransient([mine,theirs]);speak(reply,false,PITCH[a.id]);
 }
 $("chatSend").addEventListener("click",function(){
   var v=$("chatInput").value.trim();
