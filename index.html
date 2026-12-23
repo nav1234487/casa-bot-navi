@@ -3442,7 +3442,7 @@ function awardMedal(agent,reason){
 /* compiti: Capo divide, passi visibili, buchi rilavorati, Memoria salva */
 var STEP_DEFS=[
   {agent:"capo",label:"Capo divide il lavoro in passi"},
-  {agent:"cercatore",label:"Cercatore cerca le fonti migliori"},
+  {agent:"cercatore",label:"Cercatore prepara i punti"},
   {agent:"costruttore",label:"Costruttore costruisce e scrive"},
   {agent:"controllore",label:"Controllore trova i buchi"},
   {agent:"costruttore",label:"Costruttore rilavora e copre i buchi"},
@@ -3476,11 +3476,11 @@ async function runTask(task){
   var d=await r.json().catch(function(){return{};});
   if(!r.ok||!d.deliverable||d.deliverable.length<40)throw new Error(d.error||"Lavoro non consegnato");
   state.answers.unshift({id:"a"+Date.now(),title:task.title,text:d.deliverable,sources:task.sources||[],created:Date.now()});
-  task.steps.forEach(function(x){x.state="done";});task.step=task.steps.length;task.status="completato";
+  saveSaved();if(!localStorage.getItem(STORE_KEY))throw new Error("Salvataggio non riuscito");task.steps.forEach(function(x){x.state="done";});task.step=task.steps.length;task.status="completato";
   ["capo","cercatore","costruttore","controllore","memoria"].forEach(function(id){awardMedal(agentById(id),"lavoro vero consegnato — «"+task.title+"»");});
   diaryAdd("Lavoro vero consegnato e salvato: "+task.title);
   pushChat("capo","Fatto, navi: lavoro vero consegnato in Salvati. Premi dati solo adesso, dopo consegna.",{unread:true});
-  returnToVillage("life");
+  if(!state.tasks.some(function(x){return x.status==="in corso"&&x!==task;}))returnToVillage("life");
  }catch(e){task.status="errore";task.steps.forEach(function(x){if(x.state==="doing")x.state="pending";});pushChat("capo","Navi, lavoro NON completato: "+e.message+". Nessun premio dato.",{unread:true});returnToVillage("life");}
  refreshAll();saveSaved();
 }
@@ -3563,6 +3563,7 @@ function renderTasks(){
     box.appendChild(item);
   });
 }
+function downloadPdf(ans){var lines=(ans.title+"\n\n"+ans.text).replace(/[^\x20-\x7E\n]/g," ").split("\n");var pages=[];for(var i=0;i<lines.length;i+=45)pages.push(lines.slice(i,i+45));var objs=[];function esc(t){return t.replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)").slice(0,95);}var content=pages.map(function(pg){return "BT /F1 11 Tf 50 790 Td 14 TL "+pg.map(function(l){return "("+esc(l)+") Tj T*";}).join(" ")+" ET";});objs[1]="<< /Type /Catalog /Pages 2 0 R >>";objs[2]="<< /Type /Pages /Kids ["+pages.map(function(_,i){return (3+i*2)+" 0 R";}).join(" ")+"] /Count "+pages.length+" >>";pages.forEach(function(_,i){objs[3+i*2]="<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 "+(3+pages.length*2)+" 0 R >> >> /Contents "+(4+i*2)+" 0 R >>";objs[4+i*2]="<< /Length "+content[i].length+" >>\nstream\n"+content[i]+"\nendstream";});objs[3+pages.length*2]="<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>";var out="%PDF-1.4\n",off=[];for(var j=1;j<objs.length;j++){off[j]=out.length;out+=j+" 0 obj\n"+objs[j]+"\nendobj\n";}var xref=out.length;out+="xref\n0 "+objs.length+"\n0000000000 65535 f \n";for(var k=1;k<objs.length;k++)out+=String(off[k]).padStart(10,"0")+" 00000 n \n";out+="trailer << /Size "+objs.length+" /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF";var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([out],{type:"application/pdf"}));a.download="casa-bot-lavoro.pdf";a.click();}
 function renderAnswers(){
   var box=$("answerList");box.innerHTML="";
   if(!state.answers.length){
@@ -3588,7 +3589,7 @@ function renderAnswers(){
       state.answers=state.answers.filter(function(a){return a.id!==ans.id;});
       refreshAll();saveSaved();
     });
-    row.appendChild(copy);row.appendChild(del);item.appendChild(row);
+    var pdf=el("button","smallBtn","Scarica PDF");pdf.type="button";pdf.addEventListener("click",function(){downloadPdf(ans);});row.appendChild(copy);row.appendChild(pdf);row.appendChild(del);item.appendChild(row);
     box.appendChild(item);
   });
 }
