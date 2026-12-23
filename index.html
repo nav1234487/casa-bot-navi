@@ -1256,7 +1256,7 @@ var steamPuffs=[];
   for(var ri=0;ri<roadPts.length-1;ri++){
     var x1=roadPts[ri][0],z1=roadPts[ri][1],x2=roadPts[ri+1][0],z2=roadPts[ri+1][1];
     var len=Math.hypot(x2-x1,z2-z1);
-    var seg=box(0.85,0.04,len+0.12,0x5b6570,(x1+x2)/2,0.035,(z1+z2)/2,villageGroup,0.95);
+    var seg=box(1.12,0.04,len+0.12,0x5b6570,(x1+x2)/2,0.035,(z1+z2)/2,villageGroup,0.95);
     seg.rotation.y=Math.atan2(x2-x1,z2-z1);seg.castShadow=false;
     var dashes=Math.floor(len/0.55);
     for(var di=1;di<dashes;di++){
@@ -1348,23 +1348,61 @@ canopy(3.35,5.55,2.0,2.0,0,0x7a4fa3);
   grp.traverse(function(o){o.userData.agentId="capo";});
 })();
 
-/* macchina (Capo e acquisti): avanti = +z */
+/* macchina (Capo e acquisti): avanti = +z.
+   Abitacolo vero e alto abbastanza per il guidatore seduto dentro:
+   vetri trasparenti, tetto con centro trasparente, sedile, cruscotto
+   e volante. Chi guida sta DENTRO, con la testa sotto il tetto e le
+   mani sul volante: mai seduto sopra o fuori dalla macchina. */
 function makeCar(color,scale){
   var car=new THREE.Group();
   var bodyMat=mat(color,0.35,0.25);
-  var body=new THREE.Mesh(new THREE.BoxGeometry(0.95,0.4,1.75),bodyMat);
-  body.position.y=0.42;body.castShadow=true;body.receiveShadow=true;car.add(body);
-  var nose=new THREE.Mesh(new THREE.BoxGeometry(0.88,0.26,0.4),bodyMat);
-  nose.position.set(0,0.34,0.98);nose.castShadow=true;car.add(nose);
-  var cabin=new THREE.Mesh(new THREE.BoxGeometry(0.82,0.44,0.92),
-    new THREE.MeshStandardMaterial({color:0x9fd0e8,roughness:0.15,metalness:0.3}));
-  cabin.position.set(0,0.82,-0.08);cabin.castShadow=true;car.add(cabin);
-  var roof=new THREE.Mesh(new THREE.BoxGeometry(0.86,0.07,0.98),bodyMat);
-  roof.position.set(0,1.07,-0.08);roof.castShadow=true;car.add(roof);
+  function part(w,h,d,m,x,y,z){
+    var p=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);
+    p.position.set(x,y,z);p.castShadow=true;p.receiveShadow=true;car.add(p);return p;
+  }
+  part(1.0,0.42,1.9,bodyMat,0,0.44,0);
+  part(0.92,0.28,0.45,bodyMat,0,0.36,1.05);
+  /* interno: sedile del guidatore, cruscotto e volante */
+  box(0.54,0.13,0.52,0x33454f,0,0.66,-0.3,car,0.7);
+  box(0.46,0.05,0.44,color,0,0.74,-0.3,car,0.7);
+  box(0.54,0.62,0.13,0x33454f,0,1.0,-0.58,car,0.7).rotation.x=-0.12;
+  box(0.3,0.18,0.1,0x33454f,0,1.38,-0.63,car,0.7);
+  box(0.76,0.2,0.2,0x33454f,0,0.8,0.43,car,0.6);
+  var column=cyl(0.03,0.03,0.3,0x5b7680,0,0.9,0.4,car,8);
+  column.rotation.x=1.1;
+  var wheelGrp=new THREE.Group();
+  wheelGrp.position.set(0,0.98,0.31);wheelGrp.rotation.x=-0.35;car.add(wheelGrp);
+  var rim=new THREE.Mesh(new THREE.TorusGeometry(0.19,0.035,10,28),mat(0x22303a,0.55));
+  rim.castShadow=true;wheelGrp.add(rim);
+  box(0.34,0.045,0.03,0x22303a,0,0,0,wheelGrp,0.55);
+  sph(0.055,0xf2b33d,0,0,0.01,wheelGrp,0.4);
+  /* vetri trasparenti: il guidatore si vede da finestrino e parabrezza */
+  var glassMat=new THREE.MeshStandardMaterial({color:0x9fd0e8,roughness:0.12,
+    metalness:0.2,transparent:true,opacity:0.17,depthWrite:false});
+  var cabin=new THREE.Mesh(new THREE.BoxGeometry(0.88,0.95,1.15),glassMat);
+  cabin.position.set(0,1.1,-0.05);cabin.renderOrder=3;car.add(cabin);
+  /* montanti e cornice del tetto nel colore della carrozzeria */
+  [[-0.42,0.48],[0.42,0.48],[-0.42,-0.58],[0.42,-0.58]].forEach(function(p){
+    part(0.07,0.98,0.07,bodyMat,p[0],1.1,p[1]);
+  });
+  [-0.44,0.44].forEach(function(x){part(0.05,0.95,0.05,bodyMat,x,1.1,-0.4);});
+  part(0.09,0.07,1.22,bodyMat,-0.425,1.61,-0.05);
+  part(0.09,0.07,1.22,bodyMat,0.425,1.61,-0.05);
+  part(0.94,0.07,0.09,bodyMat,0,1.61,0.515);
+  part(0.94,0.07,0.09,bodyMat,0,1.61,-0.615);
+  /* centro del tetto trasparente: dall'alto si vede il Capo dentro */
+  var roofGlass=new THREE.Mesh(new THREE.BoxGeometry(0.78,0.03,1.05),
+    new THREE.MeshStandardMaterial({color:0xbfe3f2,roughness:0.12,
+      transparent:true,opacity:0.1,depthWrite:false}));
+  roofGlass.position.set(0,1.61,-0.05);roofGlass.renderOrder=4;car.add(roofGlass);
+  [-1,1].forEach(function(side){
+    box(0.12,0.04,0.04,0x33454f,side*0.5,1.04,0.48,car,0.55);
+    box(0.05,0.14,0.1,0x33454f,side*0.56,1.04,0.48,car,0.55);
+  });
   var wheels=[];
-  [[-0.48,0.62],[0.48,0.62],[-0.48,-0.62],[0.48,-0.62]].forEach(function(p){
-    var w=new THREE.Group();w.position.set(p[0],0.27,p[1]);car.add(w);
-    var tyre=new THREE.Mesh(new THREE.CylinderGeometry(0.27,0.27,0.16,20),mat(0x22282e,0.9));
+  [[-0.47,0.68],[0.47,0.68],[-0.47,-0.68],[0.47,-0.68]].forEach(function(p){
+    var w=new THREE.Group();w.position.set(p[0],0.28,p[1]);car.add(w);
+    var tyre=new THREE.Mesh(new THREE.CylinderGeometry(0.28,0.28,0.16,20),mat(0x22282e,0.9));
     tyre.rotation.z=Math.PI/2;tyre.castShadow=true;w.add(tyre);
     var hub=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.12,0.18,14),mat(0xdfe9f2,0.35,0.5));
     hub.rotation.z=Math.PI/2;w.add(hub);
@@ -1373,15 +1411,18 @@ function makeCar(color,scale){
   [-0.3,0.3].forEach(function(x){
     var hl=new THREE.Mesh(new THREE.SphereGeometry(0.09,14,10),
       new THREE.MeshStandardMaterial({color:0xfff3b0,emissive:0xffd95e,emissiveIntensity:1.4,roughness:0.3}));
-    hl.position.set(x,0.42,1.18);car.add(hl);
+    hl.position.set(x,0.42,1.26);car.add(hl);
+    var tl=new THREE.Mesh(new THREE.SphereGeometry(0.07,12,10),
+      new THREE.MeshStandardMaterial({color:0xd94f4f,emissive:0xb3261e,emissiveIntensity:0.9,roughness:0.35}));
+    tl.position.set(x,0.5,-0.96);car.add(tl);
   });
-  box(0.42,0.14,0.03,0xffffff,0,0.3,1.19,car,0.6);
+  box(0.42,0.14,0.03,0xffffff,0,0.28,1.28,car,0.6);
   car.scale.setScalar(scale||1);
   car.userData.wheels=wheels;car.userData.bodyMat=bodyMat;
   return car;
 }
 var CAR_ROUTE=[[1.45,-2.95],[2.05,-2.45],[2.05,3.7],[1.8,5.2],[1.5,6.95]];
-var capoCar=makeCar(0x1f6f8b,0.72);
+var capoCar=makeCar(0x1f6f8b,1);
 capoCar.position.set(CAR_ROUTE[0][0],0,CAR_ROUTE[0][1]);
 villageGroup.add(capoCar);
 var commute={active:false,dir:0,dist:0,total:0,lifeTrip:false,waiting:false,waitTimer:null};
@@ -2877,17 +2918,18 @@ function applyClothingTo(p){
   var act=p.life?p.life.act:null;
   var walking=p.life&&p.life.phase==="walk";
   var covered=p.life&&p.life.spot&&p.life.spot.covered&&!walking;
+  var inCar=p.id==="capo"&&typeof capoInCar!=="undefined"&&capoInCar;
   var coatOn=inVillage&&(isCold()||isRain());
   if(p.coatMesh)p.coatMesh.visible=coatOn;
   if(p.scarfMesh)p.scarfMesh.visible=inVillage&&(isCold()||windAmount()>0.4);
-  if(p.beanie)p.beanie.visible=inVillage&&(isSnow()||lifeState.temp<=3);
-  if(p.sunHat)p.sunHat.visible=inVillage&&isHot()&&!isRain();
+  /* in macchina niente cuffia/cappello alto: la testa resta sotto il tetto */
+  if(p.beanie)p.beanie.visible=inVillage&&!inCar&&(isSnow()||lifeState.temp<=3);
+  if(p.sunHat)p.sunHat.visible=inVillage&&!inCar&&isHot()&&!isRain();
   if(p.shades)p.shades.visible=inVillage&&isHot()&&!isRain()&&(!act||act.id!=="cura");
   /* Pioggia: fuori nel villaggio ombrello SEMPRE aperto sopra la testa,
      anche al mercato, al caffè, in pista o seduti — nessuno gira
      scoperto. Chiuso solo dentro: a casa sua (attività indoor, non
      mentre ci cammina) e in ufficio. Mai in macchina. */
-  var inCar=p.id==="capo"&&typeof capoInCar!=="undefined"&&capoInCar;
   var atHome=!!(p.life&&p.life.phase==="do"&&p.life.spot&&p.life.spot.indoor);
   p.umbrellaOpen=!!(inVillage&&isRain()&&!inCar&&!atHome);
   if(p.umbrella)p.umbrella.visible=p.umbrellaOpen;
@@ -4285,15 +4327,31 @@ function animate(){
       }
     }
     if(capoInCar&&a.id==="capo"){
-      a.group.position.set(capoCar.position.x,-0.4,capoCar.position.z);
-      a.group.rotation.y=capoCar.rotation.y;
-      a.arms[0].rotation.x=-0.85;a.arms[1].rotation.x=-0.85;
-      a.legs[0].rotation.x=-1.3;a.legs[1].rotation.x=-1.3;
-      a.knees[0].rotation.x=1.2;a.knees[1].rotation.x=1.2;
-      a.legs[0].rotation.z=0;a.legs[1].rotation.z=0;
-      a.body.position.y=-0.3;a.moving=false;
+      /* Seduto DENTRO l'abitacolo, sul sedile e con le mani sul
+         volante: corpo abbassato da seduto, testa e cappello sotto
+         il tetto trasparente, gambe dentro la carrozzeria (mai
+         sopra o fuori dalla macchina). Si vede dai vetri. */
+      var carRot=capoCar.rotation.y;
+      a.group.scale.setScalar(0.82);
+      a.group.position.set(
+        capoCar.position.x-Math.sin(carRot)*0.18,-0.04,
+        capoCar.position.z-Math.cos(carRot)*0.18);
+      a.group.rotation.y=carRot;a.faceY=carRot;
+      a.body.position.y=-0.34;
+      a.body.rotation.x=0;a.body.rotation.z=0;
+      a.head.rotation.x=0;a.head.rotation.y=0;a.head.rotation.z=0;
+      a.arms[0].rotation.x=-1.45;a.arms[1].rotation.x=-1.45;
+      a.arms[0].rotation.z=0.22;a.arms[1].rotation.z=-0.22;
+      a.legs.forEach(function(l){l.visible=false;});
+      if(a.book)a.book.visible=false;
+      if(a.basket)a.basket.visible=false;
+      if(a.props)Object.keys(a.props).forEach(function(k){a.props[k].visible=false;});
+      a.moving=false;
       return;
     }
+    a.group.scale.setScalar(0.98);
+    a.group.position.y=0;
+    a.legs.forEach(function(l){l.visible=true;});
     var target=targetFor(a);
     var dx=target[0]-a.group.position.x,dz=target[1]-a.group.position.z;
     var dist=Math.hypot(dx,dz);
