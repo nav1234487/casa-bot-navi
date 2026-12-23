@@ -1936,7 +1936,7 @@ var WORLD_MINUTES_PER_SECOND=0.5;
 var lifeState={minutes:8*60+10,day:1,paused:false,workHold:false,
   lastTick:Date.now(),pausedAt:0,speed:1,
   date:{y:nowDate.getFullYear(),m:nowDate.getMonth(),d:nowDate.getDate()},
-  weather:"pioggia",temp:5,frontLeft:150,season:"inverno",
+  weather:"nuvoloso",temp:5,frontLeft:150,season:"inverno",
   weatherFrom:null,weatherBlend:1,weatherChangeLeft:0,weatherChangeTotal:0,
   tempFrom:null,tempTo:null,puddleAmt:0,
   nextSpontaneousAt:Date.now()+50000+Math.random()*30000,
@@ -1959,7 +1959,7 @@ var WEATHER={
   vento:{label:"Vento",icon:"🍃"}
 };
 function initialWeatherFor(season){
-  if(season==="inverno")return {weather:"pioggia",temp:4};
+  if(season==="inverno")return {weather:"nuvoloso",temp:4};
   if(season==="primavera")return {weather:"nuvoloso",temp:16};
   if(season==="estate")return {weather:"caldo",temp:29};
   return {weather:"pioggia",temp:13};
