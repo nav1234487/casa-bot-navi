@@ -42,7 +42,8 @@
     width:min(96vw,560px);display:flex;align-items:center;gap:8px;overflow:hidden;
     background:rgba(12,59,62,.92);color:#fff;border-radius:14px;padding:5px 6px 9px 10px;
     box-shadow:0 4px 16px rgba(60,35,10,.35)}
-  #cycleText{flex:1;min-width:0;font-size:11.5px;font-weight:800;line-height:1.3}
+  #cycleText{flex:1;min-width:0;font-size:12.5px;font-weight:800;line-height:1.3}
+  .worldClock{font-size:17px;font-variant-numeric:tabular-nums;letter-spacing:.03em}
   #cycleText small{display:block;font-size:10px;font-weight:700;color:#cfe8d8}
   #cyclePauseBtn{flex:none;border:0;cursor:pointer;background:#f2b33d;color:#17323b;border-radius:999px;
     padding:7px 10px;font-family:inherit;font-weight:800;font-size:11.5px;min-height:36px}
@@ -246,7 +247,7 @@
     <p class="worldLine" id="worldLine"></p>
     <p class="familyLine" id="familyLine"></p>
     <div class="smallRow" style="justify-content:center">
-      <button type="button" class="smallBtn" id="speedBtn">⏩ Tempo loro: normale</button>
+      <button type="button" class="smallBtn" id="speedBtn">🐢 Tempo loro: lento</button>
     </div>
     <div class="bigRow">
       <button class="btn orange" id="workBtn" type="button">▶ Lavoriamo</button>
@@ -900,15 +901,37 @@ function character(agent){
     if(agent.gender==="f")sph(0.028,0xe87ab0,side*0.07,-0.64,0.26,shoulder,0.4);
     agent.arms.push(shoulder);
   });
-  /* ombrello personale, anello di matrimonio */
-  var umbrella=new THREE.Group();umbrella.position.set(0.48,1.28,0.24);
-  umbrella.rotation.z=-0.16;body.add(umbrella);
-  cyl(0.022,0.022,0.95,0x5b4632,0,0.28,0,umbrella,8);
-  var canopyU=new THREE.Mesh(new THREE.ConeGeometry(0.62,0.26,12),
-    mat(agent.gender==="f"?0xe87ab0:(agent.coat||0x33454f),0.75));
-  canopyU.position.y=0.78;canopyU.castShadow=true;umbrella.add(canopyU);
-  sph(0.045,0xf2b33d,0,0.95,0,umbrella,0.4);
+  /* Ombrello vero: manico curvo nella mano destra, asta inclinata verso
+     la testa e cupola aperta centrata sopra la testa (mai di lato come
+     un fungo). Da chiuso è un cono sottile tenuto di lato, per
+     casa/ufficio. Colore = colore dell'agente, così si riconosce. */
+  var umbrella=new THREE.Group();umbrella.position.set(0.34,0.98,0.38);
+  umbrella.rotation.z=0.24;umbrella.rotation.x=-0.14;body.add(umbrella);
+  cyl(0.024,0.024,1.5,0x5b4632,0,0.62,0,umbrella,8);
+  var hook=new THREE.Mesh(new THREE.TorusGeometry(0.075,0.024,8,16,Math.PI),
+    mat(0x5b4632,0.6));
+  hook.position.set(-0.075,-0.13,0);hook.rotation.z=Math.PI;umbrella.add(hook);
+  var canopyU=new THREE.Mesh(
+    new THREE.SphereGeometry(0.82,24,10,0,Math.PI*2,0,1.02),
+    new THREE.MeshStandardMaterial({color:agent.shirt,roughness:0.75,
+      side:THREE.DoubleSide}));
+  canopyU.position.y=1.02;canopyU.scale.y=0.62;canopyU.castShadow=true;
+  umbrella.add(canopyU);
+  sph(0.045,0xf2b33d,0,1.56,0,umbrella,0.4);
   umbrella.visible=false;agent.umbrella=umbrella;
+  var umbrellaClosed=new THREE.Group();
+  umbrellaClosed.position.set(0.52,1.02,0.16);
+  umbrellaClosed.rotation.z=0.1;body.add(umbrellaClosed);
+  cyl(0.022,0.022,0.95,0x5b4632,0,-0.08,0,umbrellaClosed,8);
+  var closedCone=new THREE.Mesh(new THREE.ConeGeometry(0.1,0.78,12),
+    mat(agent.shirt,0.75));
+  closedCone.position.y=-0.16;closedCone.rotation.x=Math.PI;
+  closedCone.castShadow=true;umbrellaClosed.add(closedCone);
+  var hookC=new THREE.Mesh(new THREE.TorusGeometry(0.07,0.022,8,16,Math.PI),
+    mat(0x5b4632,0.6));
+  hookC.position.set(-0.07,0.4,0);hookC.rotation.z=Math.PI;
+  umbrellaClosed.add(hookC);
+  umbrellaClosed.visible=false;agent.umbrellaClosed=umbrellaClosed;
   var ringMesh=new THREE.Mesh(new THREE.TorusGeometry(0.055,0.018,8,16),mat(0xf2b33d,0.3));
   ringMesh.position.set(0.4,0.88,0.24);ringMesh.visible=false;body.add(ringMesh);
   agent.ringMesh=ringMesh;
@@ -1407,6 +1430,7 @@ neighbors.forEach(function(n){
   var bt=new THREE.CanvasTexture(bc);bt.colorSpace=THREE.SRGBColorSpace;
   var bubble=new THREE.Sprite(new THREE.SpriteMaterial({map:bt,transparent:true,depthWrite:false}));
   bubble.position.set(0.44,2.42,0);bubble.scale.set(0.34,0.34,1);
+  bubble.visible=false; /* niente oggetti sulla testa dei vicini */
   n.group.add(bubble);n.bubble=bubble;
 });
 
@@ -1662,58 +1686,68 @@ function placeTags(){
   var w=wrap.clientWidth,h=wrap.clientHeight;
   if(!w||!h)return;
   var items=[];
+  /* Ancora del cartello: subito sopra la testa, o subito sopra
+     l'ombrello aperto. Se la testa è fuori dalla vista il cartello si
+     nasconde: mai incollato al bordo lontano dal suo agente. */
+  function anchor(p){
+    p.head.getWorldPosition(p.headWorld);
+    projV.copy(p.headWorld);
+    projV.y+=p.umbrellaOpen?0.82:0.42;
+    projV.project(camera);
+    if(projV.z>=1)return null;
+    var x=(projV.x*0.5+0.5)*w,y=(-projV.y*0.5+0.5)*h;
+    if(x<-6||x>w+6||y<34||y>h+6)return null;
+    return {x:x,y:y};
+  }
   agents.forEach(function(a){
     if(!isHere(a)){a.tag.style.display="none";a.tagX=null;a.tagDX=null;return;}
-    a.head.getWorldPosition(a.headWorld);
-    projV.copy(a.headWorld);projV.y+=0.34;projV.project(camera);
-    if(projV.z>=1){a.tag.style.display="none";a.tagX=null;a.tagDX=null;return;}
+    var an=anchor(a);
+    if(!an){a.tag.style.display="none";a.tagX=null;a.tagDX=null;return;}
     a.tag.style.display="block";
-    items.push({a:a,x:(projV.x*0.5+0.5)*w,y:(-projV.y*0.5+0.5)*h,
+    items.push({a:a,x:an.x,y:an.y,
       tw:a.tag.offsetWidth||58,th:a.tag.offsetHeight||16});
   });
   if(typeof children!=="undefined"&&children&&view==="village")children.forEach(function(c){
-    c.head.getWorldPosition(c.headWorld);
-    projV.copy(c.headWorld);projV.y+=0.3;projV.project(camera);
-    if(projV.z>=1){c.tag.style.display="none";return;}
+    var an=anchor(c);
+    if(!an){c.tag.style.display="none";return;}
     c.tag.style.display="block";
-    items.push({a:c,x:(projV.x*0.5+0.5)*w,y:(-projV.y*0.5+0.5)*h,
+    items.push({a:c,x:an.x,y:an.y,
       tw:c.tag.offsetWidth||48,th:c.tag.offsetHeight||15});
   });
   function clampXY(it,x,y){
-    return [Math.max(it.tw/2+3,Math.min(w-it.tw/2-3,x)),
-            Math.max(48+it.th,Math.min(h-62,y))];
+    return [Math.max(it.tw/2+2,Math.min(w-it.tw/2-2,x)),
+            Math.max(44+it.th,Math.min(h-54,y))];
   }
-  /* Cartelli mai sovrapposti, anche a 390px e mentre camminano: per
-     ognuno si provano tanti piccoli spostamenti intorno alla testa e si
-     prende il posto libero più vicino (6px di aria dagli altri cartelli),
-     con un piccolo premio per restare dal lato del fotogramma prima,
-     così non saltano da una parte all'altra. Sotto la testa costa di
-     più: il cartello sta sopra, attaccato alla persona. */
+  /* Cartelli attaccati alla testa: si possono spostare solo di poco
+     (max ~56px di lato, ~40px in alto) per non sovrapporsi quando gli
+     agenti sono vicini. Se l'unico posto libero fosse lontano, il
+     cartello si nasconde invece di finire ai bordi detached. */
   var offsets=[];
-  for(var dy=-92;dy<=44;dy+=10)
-    for(var dx=-120;dx<=120;dx+=14)
+  for(var dy=-40;dy<=4;dy+=8)
+    for(var dx=-56;dx<=56;dx+=11)
       offsets.push([dx,dy]);
   items.sort(function(p,q){return (p.y-q.y)||(p.x-q.x);});
   var placed=[];
   items.forEach(function(it){
-    var best=null,bestOverlap=Infinity,bestCost=Infinity;
+    var best=null,bestScore=Infinity;
     for(var k=0;k<offsets.length;k++){
       var xy=clampXY(it,it.x+offsets[k][0],it.y+offsets[k][1]);
+      var ddx=xy[0]-it.x,ddy=xy[1]-it.y;
+      if(Math.abs(ddx)>58||ddy<-44||ddy>8)continue;
       var overlap=0;
       for(var m=0;m<placed.length;m++){
         var P=placed[m];
-        var ox=(it.tw+P.tw)/2+5-Math.abs(xy[0]-P.x);
-        var oy=(it.th+P.th)/2+5-Math.abs(xy[1]-P.y);
+        var ox=(it.tw+P.tw)/2+4-Math.abs(xy[0]-P.x);
+        var oy=(it.th+P.th)/2+4-Math.abs(xy[1]-P.y);
         if(ox>0&&oy>0)overlap+=ox*oy;
       }
-      var ddx=xy[0]-it.x,ddy=xy[1]-it.y;
-      var cost=Math.abs(ddx)*1.4+Math.abs(ddy)+(ddy>0?ddy*1.8:0);
+      var score=overlap*8+Math.abs(ddx)*2.2+Math.abs(ddy)*1.6+
+        (ddy>0?ddy*4:0);
       if(it.a.tagDX!=null)
-        cost+=0.35*(Math.abs(ddx-it.a.tagDX)+Math.abs(ddy-it.a.tagDY));
-      if(overlap<bestOverlap||(overlap===bestOverlap&&cost<bestCost)){
-        best=xy;bestOverlap=overlap;bestCost=cost;
-      }
+        score+=0.2*(Math.abs(ddx-it.a.tagDX)+Math.abs(ddy-it.a.tagDY));
+      if(score<bestScore){best=xy;bestScore=score;}
     }
+    if(!best){it.a.tag.style.display="none";it.a.tagDX=null;return;}
     it.a.tagDX=best[0]-it.x;it.a.tagDY=best[1]-it.y;
     it.x=best[0];it.y=best[1];
     placed.push(it);
@@ -1869,10 +1903,18 @@ function clampVillage(pos){
   pos.z=Math.max(VILLAGE_BOUNDS.zMin,Math.min(VILLAGE_BOUNDS.zMax,pos.z));
 }
 var nowDate=new Date();
+/* Orologio loro molto lento e leggibile: 1 secondo vero = mezzo minuto
+   nel villaggio (prima erano 4 minuti: la giornata volava via).
+   Il pulsante veloce resta per chi vuole far passare il tempo. */
+var WORLD_MINUTES_PER_SECOND=0.5;
 var lifeState={minutes:8*60+10,day:1,paused:false,workHold:false,
   lastTick:Date.now(),pausedAt:0,speed:1,
   date:{y:nowDate.getFullYear(),m:nowDate.getMonth(),d:nowDate.getDate()},
-  weather:"pioggia",temp:5,frontLeft:75,season:"inverno"};
+  weather:"pioggia",temp:5,frontLeft:150,season:"inverno",
+  weatherFrom:null,weatherBlend:1,weatherChangeLeft:0,weatherChangeTotal:0,
+  tempFrom:null,tempTo:null,puddleAmt:0,
+  nextSpontaneousAt:Date.now()+50000+Math.random()*30000,
+  lastSpontaneousKind:-1,lastVisualMinute:-1};
 function seasonOfMonth(m){
   if(m===11||m<=1)return "inverno";
   if(m<=4)return "primavera";
@@ -1900,10 +1942,42 @@ function initialWeatherFor(season){
   var iw=initialWeatherFor(lifeState.season);
   lifeState.weather=iw.weather;lifeState.temp=iw.temp;
 })();
-function isRain(){return lifeState.weather==="pioggia"||lifeState.weather==="temporale";}
-function isSnow(){return lifeState.weather==="neve";}
+/* Il clima non cambia di colpo: weatherFrom -> weather con weatherBlend
+   0..1, e la temperatura scivola piano da tempFrom a tempTo. Ombrello,
+   cappotto e vestiti reagiscono quando pioggia/freddo/caldo arrivano
+   davvero, non nell'istante in cui il fronte viene deciso. */
+function weatherAmountFor(w){
+  if(!lifeState.weatherFrom||lifeState.weatherBlend>=1)
+    return lifeState.weather===w?1:0;
+  return (lifeState.weatherFrom===w?1-lifeState.weatherBlend:0)+
+    (lifeState.weather===w?lifeState.weatherBlend:0);
+}
+function rainAmount(){return weatherAmountFor("pioggia")+weatherAmountFor("temporale");}
+function snowAmount(){return weatherAmountFor("neve");}
+function cloudAmount(){
+  var weights={sole:0.05,caldo:0.1,freddo:0.2,vento:0.45,nuvoloso:0.8,
+    pioggia:0.95,temporale:1,neve:0.9};
+  if(!lifeState.weatherFrom||lifeState.weatherBlend>=1)
+    return weights[lifeState.weather]||0.4;
+  return (weights[lifeState.weatherFrom]||0.4)*(1-lifeState.weatherBlend)+
+    (weights[lifeState.weather]||0.4)*lifeState.weatherBlend;
+}
+function windAmount(){
+  return weatherAmountFor("vento")+weatherAmountFor("temporale")*0.55;
+}
+function weatherTransitioning(){
+  return lifeState.weatherChangeLeft>0&&!!lifeState.weatherFrom&&
+    lifeState.weatherFrom!==lifeState.weather;
+}
+function weatherLabelText(){
+  return weatherTransitioning()
+    ?WEATHER[lifeState.weatherFrom].label+" → "+WEATHER[lifeState.weather].label
+    :WEATHER[lifeState.weather].label;
+}
+function isRain(){return rainAmount()>0.35;}
+function isSnow(){return snowAmount()>0.35;}
 function isCold(){return lifeState.temp<=8||isSnow();}
-function isHot(){return lifeState.temp>=26||lifeState.weather==="caldo";}
+function isHot(){return lifeState.temp>=26||weatherAmountFor("caldo")>0.55;}
 function weekdayIdx(){
   return new Date(Date.UTC(lifeState.date.y,lifeState.date.m,lifeState.date.d)).getUTCDay();
 }
@@ -1924,13 +1998,17 @@ function daysToWeekend(){
 }
 function pronoun(a){return a.gender==="f"?"lei":"lui";}
 function weatherBehaviorText(){
-  if(isRain())return "Con la pioggia: cappotti, ombrelli fuori e più vita al coperto (casa, cucina, mercato, caffè).";
-  if(isSnow())return "Con la neve: cuffie, sciarpe e cappotti; qualcuno gioca con la neve, altri stanno al caldo.";
-  if(isCold())return "Fa freddo: cappotti e sciarpe, bevande calde e posti riparati.";
-  if(isHot())return "Fa caldo: vestiti leggeri, cappelli e occhiali da sole, ombra e gelato; movimento la mattina e la sera.";
-  if(lifeState.weather==="vento")return "C'è vento: sciarpe leggere e passeggiate brevi, più tempo in piazza e a casa.";
-  if(lifeState.weather==="nuvoloso")return "Cielo nuvoloso: giacche leggere e vita normale nel villaggio.";
-  return "Bel tempo: vestiti normali e tanta vita fuori, in piazza e sul prato.";
+  var prefix=weatherTransitioning()
+    ?"Il clima sta cambiando piano, da "+WEATHER[lifeState.weatherFrom].label.toLowerCase()+
+      " a "+WEATHER[lifeState.weather].label.toLowerCase()+", e loro si adeguano piano piano. "
+    :"";
+  if(isRain())return prefix+"Con la pioggia: cappotti, ombrelli aperti fuori e più vita al coperto (casa, cucina, mercato, caffè).";
+  if(isSnow())return prefix+"Con la neve: cuffie, sciarpe e cappotti; qualcuno gioca con la neve, altri stanno al caldo.";
+  if(isCold())return prefix+"Fa freddo: cappotti e sciarpe, bevande calde e posti riparati.";
+  if(isHot())return prefix+"Fa caldo: vestiti leggeri, cappelli e occhiali da sole, ombra e gelato; movimento la mattina e la sera.";
+  if(weatherAmountFor("vento")>0.4)return prefix+"C'è vento: sciarpe leggere e passeggiate brevi, più tempo in piazza e a casa.";
+  if(cloudAmount()>0.55)return prefix+"Cielo nuvoloso: giacche leggere e vita normale nel villaggio.";
+  return prefix+"Bel tempo: vestiti normali e tanta vita fuori, in piazza e sul prato.";
 }
 var NEED_LABEL={fame:"ha fame",energia:"è stanco",sociale:"vuole compagnia",
   divertimento:"vuole divertirsi",calma:"vuole calma",movimento:"vuole muoversi",
@@ -2195,7 +2273,7 @@ function spotFor(a,act){
       return {pos:homeFront(a,1.6,0),face:a.rot,place:"davanti a casa sua",placeShort:"Casa"};
     case "casa":
       return {pos:homeFront(a,1.35,0.35),face:a.rot,sit:false,covered:true,
-        place:"a casa sua",placeShort:"Casa"};
+        indoor:true,place:"a casa sua",placeShort:"Casa"};
     case "pulizie":
       return {pos:homeFront(a,2.1,0.45),face:a.rot+2.6,place:"davanti a casa sua",placeShort:"Casa"};
     case "colazione":case "mangiare":{
@@ -2265,7 +2343,7 @@ function spotFor(a,act){
       var chosen=rp[(same+idx)%rp.length];
       if((isRain()||isSnow())&&chosen.placeShort!=="Divano")
         return {pos:homeFront(a,1.35,0.35),face:a.rot,covered:true,
-          place:"a casa sua a riposare",placeShort:"Casa"};
+          indoor:true,place:"a casa sua a riposare",placeShort:"Casa"};
       return chosen;
     }
     case "esercizi":
@@ -2471,7 +2549,7 @@ function weatherWeight(act){
     else if(act.id==="passeggiata"||act.id==="visita"||act.id==="chiacchiere")w=0.38;
     else if(act.id==="esercizi"||act.id==="hobby")w=0.55;
     else if(act.covered)w=1.75;
-    if(lifeState.weather==="temporale"&&act.outdoor)w*=0.35;
+    if(weatherAmountFor("temporale")>0.4&&act.outdoor)w*=0.35;
   }
   if(isSnow()){
     if(act.id==="neve")w=3.2;
@@ -2491,7 +2569,7 @@ function weatherWeight(act){
     }
     if(act.id==="cucina")w=0.55;
   }
-  if(lifeState.weather==="vento"&&act.outdoor)w*=0.7;
+  if(weatherAmountFor("vento")>0.4&&act.outdoor)w*=0.7;
   return w;
 }
 function activityScore(a,act){
@@ -2547,8 +2625,16 @@ function initialLife(){
     lifeState.date={y:nowDate.getFullYear(),m:nowDate.getMonth(),d:nowDate.getDate()};
     lifeState.season=seasonOfMonth(lifeState.date.m);
     var iw=initialWeatherFor(lifeState.season);
-    lifeState.weather=iw.weather;lifeState.temp=iw.temp;lifeState.frontLeft=75;
+    lifeState.weather=iw.weather;lifeState.temp=iw.temp;
+    lifeState.frontLeft=60+Math.random()*40;
+    lifeState.weatherFrom=null;lifeState.weatherBlend=1;
+    lifeState.weatherChangeLeft=0;lifeState.tempFrom=null;lifeState.tempTo=null;
+    lifeState.puddleAmt=isRain()?1:0;
     seedRelations();
+  }else{
+    /* Mondo già vissuto: si ricarica com'era (data, ora, clima in
+       cambiamento), altrimenti a ogni apertura ripartiva uguale. */
+    restoreWorld();
   }
   lifeState.paused=false;lifeState.workHold=false;lifeState.lastTick=Date.now();
   applyWeatherVisuals();
@@ -2586,33 +2672,35 @@ function lifeTagText(a){
 }
 function currentLifeSummary(){
   return "Adesso, "+dateShort()+" ore "+clockText()+", "+
-    WEATHER[lifeState.weather].label.toLowerCase()+" "+Math.round(lifeState.temp)+"°C: "+
+    weatherLabelText().toLowerCase()+" "+Math.round(lifeState.temp)+"°C: "+
     agents.map(function(a){
       return a.name+" "+activityShortText(a);}).join(" · ")+
     ". Decidono loro: in ufficio solo quando li chiami tu.";
 }
 function updateLifeUI(){
   var working=agents.every(function(a){return a.status==="working";});
-  var w=WEATHER[lifeState.weather];
+  var w=WEATHER[weatherTransitioning()&&lifeState.weatherBlend<0.5
+    ?lifeState.weatherFrom:lifeState.weather];
   var small=lifeState.workHold||working
     ?"In ufficio perché li hai chiamati tu · fuori: "+w.label.toLowerCase()
     :lifeState.paused?"Vita in pausa · Riprendi vita per continuare"
     :lifeState.season+" · "+(isWeekend()?"fine settimana: più amici, famiglia e hobby"
       :"weekend tra "+daysToWeekend()+(daysToWeekend()===1?" giorno":" giorni"));
-  $("cycleText").innerHTML=w.icon+" "+dateShort()+" · "+clockText()+" · "+
-    w.label+" "+Math.round(lifeState.temp)+"°C<small>"+small+"</small>";
+  $("cycleText").innerHTML=w.icon+" "+dateShort()+
+    ' · <span class="worldClock">'+clockText()+"</span> · "+
+    weatherLabelText()+" "+Math.round(lifeState.temp)+"°C<small>"+small+"</small>";
   $("cycleLine").textContent=
     "Mondo piccolo loro, senza ciclo: bisogni, carattere, clima e relazioni decidono cosa fanno e per quanto. "+
     "Giorni, settimane, mesi, stagioni e anni passano; nel fine settimana cambiano le attività. "+
     "In ufficio vanno solo quando tocchi Lavoriamo o dai un lavoro al Capo.";
   $("worldLine").textContent="🌦️ "+dateText()+" · "+lifeState.season+" · "+
-    w.label+" "+Math.round(lifeState.temp)+"°C. "+weatherBehaviorText()+
+    weatherLabelText()+" "+Math.round(lifeState.temp)+"°C. "+weatherBehaviorText()+
     " Restano sempre dentro il villaggio e non toccano le tue cose personali, navi.";
   $("familyLine").textContent=familySummary();
   var label=lifeState.paused?"▶ Riprendi vita":"⏸ Pausa vita";
   $("cyclePauseBtn").textContent=label;
   $("cyclePauseBtn2").textContent=label;
-  $("speedBtn").textContent=lifeState.speed>1?"⏩ Tempo loro: veloce":"⏩ Tempo loro: normale";
+  $("speedBtn").textContent=lifeState.speed>1?"⏩ Tempo loro: veloce":"🐢 Tempo loro: lento";
   var pct=Math.max(0,Math.min(100,(lifeState.minutes-420)/(1380-420)*100));
   $("cycleFill").style.width=pct+"%";
   if(view==="village"&&agents.some(function(a){return placeOf(a)==="village";}))
@@ -2651,61 +2739,135 @@ function nextWeather(){
   var base={inverno:3,primavera:16,estate:27,autunno:14}[season];
   var adj={sole:3,nuvoloso:0,pioggia:-1,temporale:-2,neve:-4,freddo:-3,caldo:4,vento:-1}[chosen];
   var hourAdj=Math.sin((lifeState.minutes/60-9)/24*Math.PI*2)*2.5;
+  var targetTemp=Math.max(-6,Math.min(38,base+adj+hourAdj+(Math.random()*4-2)));
+  if(chosen==="neve")targetTemp=Math.min(targetTemp,1);
+  if(chosen==="caldo")targetTemp=Math.max(targetTemp,27);
+  /* Fronte graduale: il nuovo clima arriva in 35-60 minuti loro
+     (circa 1-2 minuti veri a tempo lento), la temperatura scivola
+     piano e solo dopo resta stabile per 2-4 ore loro. */
+  var dominant=lifeState.weatherFrom&&lifeState.weatherBlend<0.5
+    ?lifeState.weatherFrom:lifeState.weather;
+  lifeState.weatherFrom=dominant;
   lifeState.weather=chosen;
-  lifeState.temp=Math.max(-6,Math.min(38,base+adj+hourAdj+(Math.random()*4-2)));
-  if(chosen==="neve")lifeState.temp=Math.min(lifeState.temp,1);
-  if(chosen==="caldo")lifeState.temp=Math.max(lifeState.temp,27);
-  lifeState.frontLeft=55+Math.random()*85;
+  lifeState.tempFrom=lifeState.temp;
+  lifeState.tempTo=targetTemp;
+  lifeState.weatherBlend=0;
+  lifeState.weatherChangeTotal=35+Math.random()*25;
+  lifeState.weatherChangeLeft=lifeState.weatherChangeTotal;
+  lifeState.frontLeft=lifeState.weatherChangeLeft+140+Math.random()*130;
   applyWeatherVisuals();
-  diaryAdd(WEATHER[chosen].icon+" Clima nel villaggio: "+WEATHER[chosen].label.toLowerCase()+
-    ", "+Math.round(lifeState.temp)+"°C ("+lifeState.season+"). "+weatherBehaviorText());
+  if(dominant!==chosen)
+    diaryAdd("🌦️ Il clima nel villaggio sta cambiando piano: da "+
+      WEATHER[dominant].label.toLowerCase()+" a "+WEATHER[chosen].label.toLowerCase()+
+      " ("+lifeState.season+"). Loro si adeguano con vestiti e ombrelli.");
+  refreshCards();updateLifeUI();saveSaved();
+}
+function finishWeatherChange(){
+  lifeState.weatherBlend=1;lifeState.weatherChangeLeft=0;
+  lifeState.weatherFrom=null;
+  if(lifeState.tempTo!=null)lifeState.temp=lifeState.tempTo;
+  lifeState.tempFrom=null;lifeState.tempTo=null;
+  applyWeatherVisuals();
+  diaryAdd(WEATHER[lifeState.weather].icon+" Clima nel villaggio: "+
+    weatherLabelText().toLowerCase()+", "+
+    Math.round(lifeState.temp)+"°C ("+lifeState.season+"). "+weatherBehaviorText());
   agents.forEach(function(a){
-    if(placeOf(a)==="village"&&a.status!=="stopped"&&a.life){
+    if(placeOf(a)==="village"&&a.status!=="stopped"&&a.life)
       a.nextThink=Math.min(a.nextThink,Date.now()+1200+Math.random()*2500);
-    }
   });
   refreshCards();updateLifeUI();saveSaved();
 }
+function advanceWeather(worldMinutes){
+  if(lifeState.weatherChangeLeft>0){
+    lifeState.weatherChangeLeft-=worldMinutes;
+    var total=lifeState.weatherChangeTotal||1;
+    lifeState.weatherBlend=Math.max(0,Math.min(1,1-lifeState.weatherChangeLeft/total));
+    if(lifeState.tempFrom!=null&&lifeState.tempTo!=null){
+      var b=lifeState.weatherBlend,smooth=b*b*(3-2*b);
+      lifeState.temp=lifeState.tempFrom+(lifeState.tempTo-lifeState.tempFrom)*smooth;
+    }
+    if(lifeState.weatherChangeLeft<=0)finishWeatherChange();
+    return;
+  }
+  /* Anche senza fronte nuovo la temperatura segue piano l'ora del
+     giorno e la stagione: più calda di pomeriggio, più fredda la sera. */
+  var base={inverno:3,primavera:16,estate:27,autunno:14}[lifeState.season];
+  var adj={sole:3,nuvoloso:0,pioggia:-1,temporale:-2,neve:-4,freddo:-3,caldo:4,vento:-1}[lifeState.weather]||0;
+  var target=base+adj+Math.sin((lifeState.minutes/60-9)/24*Math.PI*2)*2.5;
+  if(lifeState.weather==="neve")target=Math.min(target,1);
+  if(lifeState.weather==="caldo")target=Math.max(target,27);
+  var step=Math.max(-1,Math.min(1,target-lifeState.temp))*0.012*worldMinutes;
+  lifeState.temp=Math.max(-6,Math.min(38,lifeState.temp+step));
+}
+function mixHex(a,b,t){
+  return "#"+new THREE.Color(a).lerp(new THREE.Color(b),
+    Math.max(0,Math.min(1,t))).getHexString();
+}
 function applyWeatherVisuals(){
   var h=lifeState.minutes/60;
-  var evening=h>=19.5,night=h>=21.5,morning=h<9;
-  if(isRain()||lifeState.weather==="nuvoloso"||isSnow())
-    paintSky(night?"#26324a":"#5f7d99",night?"#3c4a63":"#9db0bd",evening?"#c9a184":"#cfd6d2");
-  else if(night)paintSky("#1d2a4a","#33456e","#6b5a7a");
-  else if(evening)paintSky("#5b7fb8","#e8a37c","#f7c98a");
-  else if(morning)paintSky("#7fb2d9","#f2cf9e","#f7e0b8");
-  else if(isHot())paintSky("#4fa8e0","#bfe6f2","#f7e6b8");
-  else paintSky("#6fa8cf","#c9d8c9","#f7e0b8");
-  scene.fog.color.set(isRain()||isSnow()?"#b8c4cc":evening||night?"#8a7a8f":"#f2d7ae");
-  sun.intensity=isRain()||isSnow()?0.85:night?0.35:evening?1.35:2.1;
-  sun.color.set(evening||night?0xffa06a:0xffc98a);
-  sunBall.material.color.set(night?0xf2ead8:isRain()||isSnow()?0xd8dee2:0xffd95e);
-  sunBall.position.y=night?9.5:evening?4.2:7.5;
+  var rainAmt=rainAmount(),snowAmt=snowAmount(),cloudAmt=cloudAmount();
+  var clamp01=function(v){return Math.max(0,Math.min(1,v));};
+  var morningAmt=1-clamp01((h-7.5)/2.5);
+  var eveningAmt=clamp01((h-18)/1.6);
+  var nightAmt=clamp01((h-20.4)/1.2);
+  var hotAmt=weatherAmountFor("caldo");
+  var top=mixHex("#6fa8cf","#7fb2d9",morningAmt);
+  top=mixHex(top,"#4fa8e0",hotAmt*0.7);
+  top=mixHex(top,"#5b7fb8",eveningAmt);
+  top=mixHex(top,"#1d2a4a",nightAmt);
+  var mid=mixHex("#c9d8c9","#f2cf9e",morningAmt);
+  mid=mixHex(mid,"#bfe6f2",hotAmt*0.7);
+  mid=mixHex(mid,"#e8a37c",eveningAmt);
+  mid=mixHex(mid,"#33456e",nightAmt);
+  var low=mixHex("#f7e0b8","#f7e6b8",hotAmt*0.6);
+  low=mixHex(low,"#f7c98a",eveningAmt);
+  low=mixHex(low,"#6b5a7a",nightAmt);
+  var greyAmt=clamp01(cloudAmt*0.92);
+  paintSky(
+    mixHex(top,nightAmt>0.5?"#26324a":"#5f7d99",greyAmt),
+    mixHex(mid,nightAmt>0.5?"#3c4a63":"#9db0bd",greyAmt),
+    mixHex(low,eveningAmt>0.5?"#c9a184":"#cfd6d2",greyAmt));
+  scene.fog.color.set(mixHex(
+    mixHex("#f2d7ae","#8a7a8f",Math.max(eveningAmt,nightAmt)),
+    "#b8c4cc",Math.max(rainAmt,snowAmt)));
+  var sunBase=2.1-0.75*eveningAmt-1.0*nightAmt;
+  sun.intensity=Math.max(0.3,sunBase*(1-0.62*cloudAmt));
+  sun.color.set(mixHex("#ffc98a","#ffa06a",Math.max(eveningAmt,nightAmt)));
+  sunBall.material.color.set(mixHex(
+    mixHex("#ffd95e","#f2ead8",nightAmt),"#d8dee2",cloudAmt*0.85));
+  sunBall.position.y=7.5-3.3*eveningAmt+5.3*nightAmt;
   cloudMats.forEach(function(m){
-    m.color.set(isRain()||lifeState.weather==="temporale"?0x8fa0ae:
-      lifeState.weather==="nuvoloso"||isSnow()?0xd8dee2:0xfff6e8);
-    m.opacity=isHot()&&lifeState.weather==="caldo"?0.45:0.92;
+    m.color.set(mixHex("#fff6e8","#8fa0ae",clamp01(cloudAmt*1.05)));
+    m.opacity=0.3+0.62*cloudAmt;
   });
-  clouds.forEach(function(c,i){c.visible=!(isHot()&&i>1);});
-  rainPts.visible=isRain();
-  snowPts.visible=isSnow();
-  snowGround.visible=isSnow()||(lifeState.season==="inverno"&&lifeState.temp<=2);
-  snowGround.material.opacity=isSnow()?0.92:0.45;
-  snowCaps.forEach(function(c){c.visible=snowGround.visible;});
-  snowman.visible=snowGround.visible;
-  puddles.forEach(function(p){
-    p.visible=isRain();p.material.opacity=isRain()?0.75:0;
+  clouds.forEach(function(c,i){c.visible=cloudAmt>0.06+i*0.2;});
+  rainPts.visible=rainAmt>0.03;
+  rainPts.material.opacity=0.85*rainAmt;
+  snowPts.visible=snowAmt>0.03;
+  snowPts.material.opacity=0.95*snowAmt;
+  var residualSnow=lifeState.season==="inverno"
+    ?clamp01((3-lifeState.temp)/4)*0.45:0;
+  var snowGroundAmt=Math.max(snowAmt*0.92,residualSnow);
+  snowGround.visible=snowGroundAmt>0.04;
+  snowGround.material.opacity=snowGroundAmt;
+  snowCaps.forEach(function(c){c.visible=snowGroundAmt>0.3;});
+  snowman.visible=snowGroundAmt>0.3;
+  puddles.forEach(function(pu){
+    pu.visible=lifeState.puddleAmt>0.04;
+    pu.material.opacity=0.75*lifeState.puddleAmt;
   });
-  grassMat.color.set(isSnow()||snowGround.visible?0xdfe9e4:
-    isRain()?0x4f8f52:lifeState.season==="autunno"?0x9aa04e:
-    lifeState.season==="estate"?0x63ad4e:lifeState.season==="primavera"?0x82c96a:0x6f9a68);
+  var grassBase=lifeState.season==="autunno"?"#9aa04e":
+    lifeState.season==="estate"?"#63ad4e":
+    lifeState.season==="primavera"?"#82c96a":"#6f9a68";
+  grassMat.color.set(mixHex(mixHex(grassBase,"#4f8f52",rainAmt*0.75),
+    "#dfe9e4",snowGroundAmt));
   var foliage=lifeState.season==="autunno"?[0xd97a35,0xc95a35,0xe0a52e]:
     lifeState.season==="inverno"?[0x4a7a62,0x5b8a72,0x3d6b55]:
     lifeState.season==="primavera"?[0x7ac98a,0xf2b8cf,0x5bb574]:
     [0x2f9e57,0x3db56a,0x278a4a];
   foliageMats.forEach(function(m,i){m.color.set(foliage[i%3]);});
   lampMats.forEach(function(m){
-    m.emissiveIntensity=evening||night||isRain()?2.4:0.7;
+    m.emissiveIntensity=0.7+1.7*Math.max(eveningAmt,nightAmt,rainAmt*0.85);
   });
   agents.concat(neighbors).concat(children).forEach(applyClothingTo);
 }
@@ -2717,12 +2879,21 @@ function applyClothingTo(p){
   var covered=p.life&&p.life.spot&&p.life.spot.covered&&!walking;
   var coatOn=inVillage&&(isCold()||isRain());
   if(p.coatMesh)p.coatMesh.visible=coatOn;
-  if(p.scarfMesh)p.scarfMesh.visible=inVillage&&(isCold()||lifeState.weather==="vento");
+  if(p.scarfMesh)p.scarfMesh.visible=inVillage&&(isCold()||windAmount()>0.4);
   if(p.beanie)p.beanie.visible=inVillage&&(isSnow()||lifeState.temp<=3);
   if(p.sunHat)p.sunHat.visible=inVillage&&isHot()&&!isRain();
   if(p.shades)p.shades.visible=inVillage&&isHot()&&!isRain()&&(!act||act.id!=="cura");
-  if(p.umbrella)p.umbrella.visible=inVillage&&isRain()&&!covered&&
-    !(p.life&&p.life.spot&&p.life.spot.sit);
+  /* Pioggia: fuori nel villaggio ombrello SEMPRE aperto sopra la testa,
+     anche al mercato, al caffè, in pista o seduti — nessuno gira
+     scoperto. Chiuso solo dentro: a casa sua (attività indoor, non
+     mentre ci cammina) e in ufficio. Mai in macchina. */
+  var inCar=p.id==="capo"&&typeof capoInCar!=="undefined"&&capoInCar;
+  var atHome=!!(p.life&&p.life.phase==="do"&&p.life.spot&&p.life.spot.indoor);
+  p.umbrellaOpen=!!(inVillage&&isRain()&&!inCar&&!atHome);
+  if(p.umbrella)p.umbrella.visible=p.umbrellaOpen;
+  if(p.umbrellaClosed)p.umbrellaClosed.visible=
+    !!(isRain()&&!inCar&&p.id&&agentById(p.id)&&
+       ((view==="office"&&placeOf(p)==="office")||(inVillage&&atHome)));
   if(p.torsoMat)p.torsoMat.color.set(isHot()&&inVillage?(p.light||p.shirt):(p.outfitColor||p.shirt));
   if(p.skirtMat)p.skirtMat.color.set(isHot()&&inVillage?(p.light||p.shirt):(p.outfitColor||p.shirt));
   p.armMats.forEach(function(m){
@@ -2768,7 +2939,7 @@ function maybeChangeActivity(a,now){
   var urgentValue=a.needs[urgent];
   var currentHelps=act.needs&&act.needs[urgent]>0.45;
   var weatherBad=(isRain()&&(act.id==="palla"||act.id==="pulizie"||
-      lifeState.weather==="temporale"&&act.outdoor))||
+      weatherAmountFor("temporale")>0.4&&act.outdoor))||
     (isSnow()&&(act.id==="palla"||act.id==="pulizie"))||
     (isHot()&&(act.id==="esercizi"||act.id==="palla")&&
       lifeState.minutes/60>=11&&lifeState.minutes/60<18);
@@ -2882,17 +3053,79 @@ function advanceDay(){
   });
   refreshCards();updateLifeUI();saveSaved();
 }
+/* Ogni tanto, se vogliono, un agente scrive a navi da solo: il
+   messaggio va nella casella Messaggi / Conversazioni (badge "nuovi"),
+   mai in mezzo alla schermata. Solo vita in villaggio, mai al lavoro,
+   e con una pausa lunga tra un messaggio e l'altro: niente spam. */
+function maybeSpontaneousMessage(now){
+  if(now<lifeState.nextSpontaneousAt||lifeState.workHold)return;
+  var candidates=agents.filter(function(a){
+    return placeOf(a)==="village"&&a.status!=="stopped"&&a.life&&
+      a.life.phase==="do"&&!(capoInCar&&a.id==="capo");
+  });
+  if(!candidates.length){
+    lifeState.nextSpontaneousAt=now+60000;
+    return;
+  }
+  lifeState.nextSpontaneousAt=now+240000+Math.random()*240000;
+  var total=0;
+  candidates.forEach(function(a){total+=30+a.needs.sociale;});
+  var r=Math.random()*total,who=candidates[0];
+  for(var i=0;i<candidates.length;i++){
+    r-=30+candidates[i].needs.sociale;
+    if(r<=0){who=candidates[i];break;}
+  }
+  var partner=partnerOf(who);
+  var doing=actLabel(who,who.life.act).toLowerCase();
+  var clima=weatherLabelText().toLowerCase()+", "+Math.round(lifeState.temp)+"°C";
+  var texts=[
+    "Navi, ti scrivo io dal villaggio: adesso sto facendo questo, "+doing+
+      ". Fuori c'è "+clima+" e mi sento "+who.mood+
+      ". Tu guardaci pure: quando ci chiami per lavorare torniamo in ufficio.",
+    "Ciao navi, sono "+who.name+". Qui la nostra vita va avanti: io sono "+
+      doing+" e il clima è "+clima+
+      (isRain()?", così fuori tengo l'ombrello aperto":isHot()?", così cerco l'ombra e vesto leggero":
+       isCold()?", così ho cappotto e sciarpa":"")+
+      ". Se hai un lavoro, chiamaci e veniamo in ufficio.",
+    "Navi, una chiacchiera dal villaggio: "+doing+" mi sta facendo bene, "+
+      "perché "+reasonText(who)+". Sono le "+clockText()+" del "+
+      dateText().toLowerCase()+" e fuori c'è "+clima+".",
+    partner
+      ?"Navi, ti dico una cosa nostra: con "+partner.agent.name+" siamo "+
+        partner.rel.stage+" e adesso io sono "+doing+
+        ". La nostra vita qui continua, dentro il villaggio."
+      :"Navi, ti dico una cosa dal villaggio: adesso sono "+doing+
+        " e mi sento "+who.mood+". Ognuno di noi sta facendo una cosa diversa, secondo i suoi bisogni.",
+    isWeekend()
+      ?"Navi, è fine settimana nel nostro villaggio: io sono "+doing+
+        " e ci prendiamo più tempo per amici, famiglia e hobby. Fuori c'è "+clima+"."
+      :"Navi, oggi nel villaggio io sono "+doing+". Fuori c'è "+clima+
+        " ("+lifeState.season+"). Quando tocchi Lavoriamo, lasciamo tutto e veniamo in ufficio."
+  ];
+  var kind=Math.floor(Math.random()*texts.length);
+  if(kind===lifeState.lastSpontaneousKind)kind=(kind+1)%texts.length;
+  lifeState.lastSpontaneousKind=kind;
+  addMessage(who.id,who.id,texts[kind],{transient:false,unread:true});
+}
 function tickLife(){
   var now=Date.now();
   var realElapsed=Math.min(10,(now-lifeState.lastTick)/1000);
   lifeState.lastTick=now;
   if(lifeState.paused){updateLifeUI();return;}
   var dt=realElapsed*lifeState.speed;
-  lifeState.minutes+=dt*4;
-  lifeState.frontLeft-=dt;
+  var worldMinutes=dt*WORLD_MINUTES_PER_SECOND;
+  lifeState.minutes+=worldMinutes;
+  lifeState.frontLeft-=worldMinutes;
+  advanceWeather(worldMinutes);
+  lifeState.puddleAmt+=(rainAmount()-lifeState.puddleAmt)*
+    Math.min(1,worldMinutes/22);
   if(lifeState.frontLeft<=0)nextWeather();
   if(lifeState.minutes>=1380){advanceDay();return;}
-  if(Math.floor(lifeState.minutes)%30===0)applyWeatherVisuals();
+  var visualMinute=Math.floor(lifeState.minutes);
+  if(weatherTransitioning()||visualMinute!==lifeState.lastVisualMinute){
+    lifeState.lastVisualMinute=visualMinute;
+    applyWeatherVisuals();
+  }
   agents.forEach(function(a){
     if(a.status==="stopped")return;
     if(placeOf(a)==="office"){
@@ -2924,10 +3157,11 @@ function tickLife(){
     maybeChangeActivity(a,now);
   });
   if(!lifeState.workHold)growRelations(dt);
+  maybeSpontaneousMessage(now);
   updateLifeUI();
 }
 setInterval(tickLife,500);
-setInterval(function(){if(!lifeState.paused)saveSaved();},30000);
+setInterval(function(){if(!lifeState.paused)saveSaved();},10000);
 function serializeWorld(){
   var rels={};
   Object.keys(relations).forEach(function(k){
@@ -2937,8 +3171,15 @@ function serializeWorld(){
   });
   var needs={},recent={};
   agents.forEach(function(a){needs[a.id]=a.needs;recent[a.id]=a.recent;});
-  return {date:lifeState.date,minutes:lifeState.minutes,day:lifeState.day,
+  return {clockV:2,date:lifeState.date,minutes:lifeState.minutes,day:lifeState.day,
     weather:lifeState.weather,temp:lifeState.temp,frontLeft:lifeState.frontLeft,
+    weatherFrom:lifeState.weatherFrom,weatherBlend:lifeState.weatherBlend,
+    weatherChangeLeft:lifeState.weatherChangeLeft,
+    weatherChangeTotal:lifeState.weatherChangeTotal,
+    tempFrom:lifeState.tempFrom,tempTo:lifeState.tempTo,
+    puddleAmt:lifeState.puddleAmt,
+    nextSpontaneousAt:lifeState.nextSpontaneousAt,
+    lastSpontaneousKind:lifeState.lastSpontaneousKind,
     speed:lifeState.speed,relations:rels,needs:needs,recent:recent,
     children:children.map(function(c){
       return {name:c.name,gender:c.gender,parents:c.parents,bornDay:c.bornDay};
@@ -2953,8 +3194,38 @@ function restoreWorld(){
   lifeState.season=seasonOfMonth(lifeState.date.m);
   if(WEATHER[w.weather])lifeState.weather=w.weather;
   if(typeof w.temp==="number")lifeState.temp=w.temp;
-  if(typeof w.frontLeft==="number")lifeState.frontLeft=Math.max(20,w.frontLeft);
-  lifeState.speed=w.speed===8||w.speed===4?8:1;
+  if(typeof w.frontLeft==="number")lifeState.frontLeft=w.frontLeft;
+  if(w.clockV===2){
+    lifeState.weatherFrom=WEATHER[w.weatherFrom]?w.weatherFrom:null;
+    lifeState.weatherBlend=typeof w.weatherBlend==="number"
+      ?Math.max(0,Math.min(1,w.weatherBlend)):1;
+    lifeState.weatherChangeLeft=typeof w.weatherChangeLeft==="number"
+      ?Math.max(0,w.weatherChangeLeft):0;
+    lifeState.weatherChangeTotal=typeof w.weatherChangeTotal==="number"
+      ?w.weatherChangeTotal:0;
+    lifeState.tempFrom=typeof w.tempFrom==="number"?w.tempFrom:null;
+    lifeState.tempTo=typeof w.tempTo==="number"?w.tempTo:null;
+    lifeState.puddleAmt=typeof w.puddleAmt==="number"
+      ?Math.max(0,Math.min(1,w.puddleAmt)):(isRain()?1:0);
+    lifeState.frontLeft=Math.max(lifeState.weatherChangeLeft+20,
+      Math.min(420,lifeState.frontLeft));
+    lifeState.speed=w.speed===8?8:1;
+  }else{
+    /* Mondo salvato col vecchio orologio veloce: si riparte lenti,
+       col clima stabile ancora un po' prima di cambiare piano. */
+    lifeState.weatherFrom=null;lifeState.weatherBlend=1;
+    lifeState.weatherChangeLeft=0;lifeState.weatherChangeTotal=0;
+    lifeState.tempFrom=null;lifeState.tempTo=null;
+    lifeState.puddleAmt=isRain()?1:0;
+    lifeState.frontLeft=Math.max(60,Math.min(110,lifeState.frontLeft));
+    lifeState.speed=1;
+  }
+  var nowMs=Date.now();
+  lifeState.nextSpontaneousAt=typeof w.nextSpontaneousAt==="number"&&
+      w.nextSpontaneousAt>nowMs&&w.nextSpontaneousAt<nowMs+600000
+    ?w.nextSpontaneousAt:nowMs+20000+Math.random()*20000;
+  if(typeof w.lastSpontaneousKind==="number")
+    lifeState.lastSpontaneousKind=w.lastSpontaneousKind;
   if(w.relations){
     relations={};
     Object.keys(w.relations).forEach(function(k){
@@ -3055,7 +3326,7 @@ function doingText(a){
     var partner=partnerOf(a)||crushOf(a);
     var relText=partner?" Relazione: "+partner.rel.stage+" con "+partner.agent.name+".":"";
     var needText=" Adesso "+reasonText(a)+" e si sente "+a.mood+
-      "; fuori "+WEATHER[lifeState.weather].label.toLowerCase()+" "+
+      "; fuori "+weatherLabelText().toLowerCase()+" "+
       Math.round(lifeState.temp)+"°C, quindi si veste e si comporta secondo il clima.";
     if(a.life.phase==="walk")
       return "Sta camminando "+a.life.spot.place+" per: "+actLabel(a,a.life.act).toLowerCase()+
@@ -3430,9 +3701,8 @@ function buyItem(a,item){
   if(owned[item.id]||(state.coins[a.id]||0)<item.price)return;
   state.coins[a.id]-=item.price;
   owned[item.id]=true;
-  restoreWorld();
-applyPurchases();
-applyWeatherVisuals();
+  applyPurchases();
+  applyWeatherVisuals();
   diaryAdd("🛒 "+a.name+" ha comprato: "+item.label+" per "+item.price+" monete dei premi.");
   var thanks=a.id==="capo"&&item.id==="auto"
     ?"Ho migliorato la mia auto con i premi: adesso è dorata. La vedi vicino al garage, pronta per andare in ufficio!"
@@ -3754,7 +4024,7 @@ function capoReply(text){
   var t=text.toLowerCase();
   if(/clima|tempo fuori|pioggia|neve|estate|inverno|stagion|famiglia|matrimonio|bambin|relazion|weekend|fine settimana/.test(t)){
     return dateText()+", ore "+clockText()+": "+lifeState.season+", "+
-      WEATHER[lifeState.weather].label.toLowerCase()+" "+Math.round(lifeState.temp)+"°C. "+
+      weatherLabelText().toLowerCase()+" "+Math.round(lifeState.temp)+"°C. "+
       weatherBehaviorText()+" "+familySummary()+" "+
       (isWeekend()?"È fine settimana: più mercato, amici, famiglia, hobby e ballo."
         :"Il fine settimana arriva tra "+daysToWeekend()+" giorni e cambieranno le attività.")+
@@ -3773,7 +4043,7 @@ function capoReply(text){
     return "I premi sono in rotazione equa: una medaglia per contributo vero. Il Controllore prende solo il suo premio, non tutti. Chi è avanti aspetta finché gli altri raggiungono. Prossimo premio a "+nxt.name+".";
   }
   if(/chi.*(lavor|fa)|stato|cosa fanno|vita/.test(t)){
-    return dateText()+", ore "+clockText()+", "+WEATHER[lifeState.weather].label.toLowerCase()+
+    return dateText()+", ore "+clockText()+", "+weatherLabelText().toLowerCase()+
       " "+Math.round(lifeState.temp)+"°C nel villaggio. "+agents.map(function(a){
       return a.name+" "+(a.status==="working"?"lavora in ufficio":activityShortText(a));
     }).join(". ")+". Ognuno decide da bisogni, carattere, clima e relazioni: niente ciclo e niente durate decise da noi.";
@@ -3808,7 +4078,7 @@ function agentReply(a,text){
   var t=text.toLowerCase();
   if(/clima|pioggia|neve|estate|inverno|stagion|vestit|ombrello|famiglia|matrimonio|bambin|relazion|fidanzat|sposat/.test(t)){
     var myPartner=partnerOf(a)||crushOf(a);
-    return dateText()+", "+lifeState.season+", "+WEATHER[lifeState.weather].label.toLowerCase()+
+    return dateText()+", "+lifeState.season+", "+weatherLabelText().toLowerCase()+
       " "+Math.round(lifeState.temp)+"°C. "+weatherBehaviorText()+" Io sono "+
       (a.gender==="f"?"una femmina":"un maschio")+
       (myPartner?" e con "+myPartner.agent.name+" siamo "+myPartner.rel.stage+".":
@@ -3950,7 +4220,7 @@ function animate(){
     if(commute.dist>=commute.total||commute.dist<=0)finishCommute();
   }
   if(view==="village")clouds.forEach(function(c,i){
-    if(!reduced)c.position.x+=dt*(lifeState.weather==="vento"?0.55:0.14)*(i%2?1:0.7);
+    if(!reduced)c.position.x+=dt*(0.14+0.45*windAmount())*(i%2?1:0.7);
     if(c.position.x>17)c.position.x=-17;
   });
   if(view==="village"&&!reduced&&!lifeState.paused){
@@ -3980,7 +4250,9 @@ function animate(){
     }
     applyClothingTo(a);
     if(a.bubble){
-      a.bubble.visible=view==="village"&&living&&!capoInCar;
+      /* Niente fumetto sulla testa: l'attività sta già nel cartello
+         piccolo sopra la testa, un oggetto in più confonde. */
+      a.bubble.visible=false;
       if(living){
         var partnerB=partnerOf(a);
         var sym=a.life.phase==="walk"?"🚶":
@@ -3993,18 +4265,20 @@ function animate(){
     }
     var walkingTo=living&&a.life.phase==="walk";
     if(a.book)a.book.visible=!!living&&(pose==="read"||actId==="libro"||actId==="casa");
-    if(a.basket)a.basket.visible=!!living&&(actId==="spesa"||actId==="vestiti"||actId==="cucina");
+    if(a.basket)a.basket.visible=!!living&&!a.umbrellaOpen&&(actId==="spesa"||actId==="vestiti"||actId==="cucina");
     if(a.props){
-      a.props.cup.visible=!!living&&!walkingTo&&(actId==="caffe"||actId==="colazione");
+      /* con l'ombrello aperto la mano destra tiene il manico:
+         niente tazzina/cesta/pesi in quella mano */
+      a.props.cup.visible=!!living&&!walkingTo&&!a.umbrellaOpen&&(actId==="caffe"||actId==="colazione");
       a.props.plate.visible=!!living&&!walkingTo&&(actId==="mangiare"||actId==="colazione"||actId==="famiglia");
-      a.props.broom.visible=!!living&&!walkingTo&&actId==="pulizie";
+      a.props.broom.visible=!!living&&!walkingTo&&!a.umbrellaOpen&&actId==="pulizie";
       a.props.ball.visible=!!living&&actId==="palla";
-      a.props.gelato.visible=!!living&&!walkingTo&&actId==="ombra";
-      a.props.beauty.visible=!!living&&!walkingTo&&actId==="cura";
-      a.props.snowball.visible=!!living&&actId==="neve";
-      a.props.weights.visible=!!living&&!walkingTo&&actId==="esercizi"&&
+      a.props.gelato.visible=!!living&&!walkingTo&&!a.umbrellaOpen&&actId==="ombra";
+      a.props.beauty.visible=!!living&&!walkingTo&&!a.umbrellaOpen&&actId==="cura";
+      a.props.snowball.visible=!!living&&!a.umbrellaOpen&&actId==="neve";
+      a.props.weights.visible=!!living&&!walkingTo&&!a.umbrellaOpen&&actId==="esercizi"&&
         (a.id==="capo"||a.id==="memoria");
-      a.props.hobby.visible=!!living&&!walkingTo&&actId==="hobby";
+      a.props.hobby.visible=!!living&&!walkingTo&&!a.umbrellaOpen&&actId==="hobby";
       if(a.props.ball.visible){
         a.props.ball.position.x=0.3+Math.sin(t*4.5+i*2)*0.22;
         a.props.ball.position.y=0.2+Math.abs(Math.sin(t*4.5+i*2))*0.16;
@@ -4207,6 +4481,8 @@ function animate(){
       a.arms[0].rotation.z=0.06;a.arms[1].rotation.z=-0.06;
       a.body.rotation.z=0;
     }
+    /* mano destra ferma sul manico dell'ombrello aperto */
+    if(a.umbrellaOpen){a.arms[1].rotation.x=-0.42;a.arms[1].rotation.z=-0.2;}
     a.head.rotation.y=reduced?0:Math.sin(t*0.7+i*1.7)*0.15;
     a.head.position.y=1.92+(working&&!reduced?Math.abs(Math.sin(t*8+i))*0.015:0);
     if(a.screenMat)
@@ -4237,6 +4513,7 @@ function animate(){
       n.body.position.y=Math.abs(Math.sin(t*1.7+i))*0.02;
       n.head.rotation.y=Math.sin(t*0.8+i*1.9)*0.18;
     }
+    if(n.umbrellaOpen){n.arms[1].rotation.x=-0.42;n.arms[1].rotation.z=-0.2;}
   });
   if(view==="village")children.forEach(function(c,ci){
     applyClothingTo(c);
@@ -4276,6 +4553,7 @@ function animate(){
       c.arms[1].rotation.x=-2.4+Math.sin(t*4+ci+Math.PI)*0.35;
       c.body.position.y=Math.abs(Math.sin(t*4+ci))*0.07;
     }
+    if(c.umbrellaOpen){c.arms[1].rotation.x=-0.42;c.arms[1].rotation.z=-0.2;}
     clampVillage(c.group.position);
   });
   renderer.render(scene,camera);
