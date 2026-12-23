@@ -16,9 +16,12 @@
   #scene:active{cursor:grabbing}
   #labels{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3}
   .tag{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;border:0;cursor:pointer;
-    background:rgba(255,255,255,.92);color:#17323b;border-radius:999px;padding:2px 7px;
-    font-weight:800;font-size:9.5px;line-height:1.15;font-family:inherit;box-shadow:0 1px 5px rgba(90,50,10,.25);white-space:nowrap;min-height:19px}
-  .tag .dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:4px;vertical-align:1px}
+    background:rgba(255,255,255,.94);color:#17323b;border-radius:999px;padding:1px 5px;
+    font-weight:800;font-size:8.5px;line-height:1.15;font-family:inherit;box-shadow:0 1px 4px rgba(90,50,10,.25);white-space:nowrap;min-height:16px;max-width:34vw;overflow:hidden;text-overflow:ellipsis}
+  .tag .dot{display:inline-block;width:5px;height:5px;border-radius:50%;margin-right:3px;vertical-align:1px}
+  .childTag{position:absolute;transform:translate(-50%,-100%);pointer-events:none;
+    background:rgba(255,240,246,.94);color:#7a2d4d;border-radius:999px;padding:1px 5px;
+    font-weight:800;font-size:8px;line-height:1.15;white-space:nowrap;box-shadow:0 1px 4px rgba(90,50,10,.22)}
   .tag.sel{outline:2px solid #f2b33d}
   header{position:absolute;top:0;left:0;right:0;z-index:6;display:flex;align-items:flex-start;gap:8px;
     padding:calc(6px + env(safe-area-inset-top,0px)) 8px 6px;pointer-events:none}
@@ -45,7 +48,7 @@
     padding:7px 10px;font-family:inherit;font-weight:800;font-size:11.5px;min-height:36px}
   #cycleProgress{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.25)}
   #cycleFill{display:block;height:100%;width:0;background:#f2b33d}
-  #hint{position:absolute;left:50%;transform:translateX(-50%);z-index:4;bottom:58px;
+  #hint{position:absolute;left:50%;transform:translateX(-50%);z-index:4;bottom:80px;
     background:rgba(23,50,59,.68);color:#fff;font-size:10px;font-weight:600;border-radius:999px;
     padding:3px 9px;white-space:nowrap;pointer-events:none;max-width:96vw;overflow:hidden;text-overflow:ellipsis}
   main{max-width:1060px;margin:0 auto;padding:12px 12px 8px;display:flex;flex-direction:column;gap:12px}
@@ -69,6 +72,10 @@
   .statusLine{margin:12px 0 0;text-align:center;font-size:16px;font-weight:800;line-height:1.35}
   .cycleLine{margin:10px 0 0;text-align:center;font-size:13.5px;font-weight:800;line-height:1.4;color:#0c3b3e;
     background:#e3efe2;border-radius:14px;padding:10px 12px}
+  .worldLine{margin:8px 0 0;text-align:center;font-size:13px;font-weight:700;line-height:1.45;color:#4a5a52;
+    background:#fdf0da;border-radius:14px;padding:9px 12px}
+  .familyLine{margin:8px 0 0;text-align:center;font-size:13px;font-weight:700;line-height:1.45;color:#7a2d4d;
+    background:#fdeef4;border-radius:14px;padding:9px 12px}
   .toggles{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
   .toggle{border:0;cursor:pointer;border-radius:999px;padding:10px 14px;min-height:44px;font-family:inherit;
     font-weight:800;font-size:13px;background:#e3efe2;color:#17323b}
@@ -215,10 +222,10 @@
     <button class="btn light" id="renameBtn" type="button">Nome</button>
     <button class="btn" id="resetBtn" type="button">Ripristina vista</button>
   </header>
-  <div id="hint">Villaggio · Trascina per girare · Tocca un agente</div>
+  <div id="hint">Villaggio · Mattina · Tocca un agente</div>
   <div id="cycleBar" aria-live="polite">
-    <div id="cycleText">🧠 Allenamento in villaggio<small>Poi lavoro in ufficio</small></div>
-    <button id="cyclePauseBtn" type="button">⏸ Pausa ciclo</button>
+    <div id="cycleText">🌅 Giornata nel villaggio<small>Ognuno fa una cosa diversa</small></div>
+    <button id="cyclePauseBtn" type="button">⏸ Pausa vita</button>
     <div id="cycleProgress"><i id="cycleFill"></i></div>
   </div>
 </div>
@@ -230,19 +237,24 @@
   </nav>
 
   <section class="card" aria-label="Agenti">
-    <h2 id="agentsTitle">Villaggio: allenamento e vita vera</h2>
-    <p class="sub" id="agentsSub">All'apertura sono in villaggio, in piedi ad allenarsi: poi vanno in ufficio a lavorare e dopo tornano in tempo libero. Ognuno sta in un unico posto.</p>
+    <h2 id="agentsTitle">Villaggio: ognuno vive la sua giornata</h2>
+    <p class="sub" id="agentsSub">Mondo piccolo loro: ognuno decide da bisogni, carattere, clima e relazioni. Niente ciclo deciso da noi e niente durate fisse: cambiano quando sono soddisfatti, annoiati o il tempo cambia.</p>
     <div class="agents" id="agentCards"></div>
     <p class="prizeLine" id="prizeLine"></p>
     <p class="statusLine" id="statusLine"></p>
-    <p class="cycleLine" id="cycleLine">Ciclo automatico: allenamento → lavoro in ufficio → tempo libero in villaggio.</p>
-    <div class="bigRow">
-      <button class="btn orange" id="workBtn" type="button">▶ Lavoriamo</button>
-      <button class="btn light" id="freeBtn" type="button">⏹ Ferma · tempo libero</button>
+    <p class="cycleLine" id="cycleLine">Vita vera nel villaggio, con giorni, settimane, stagioni e fine settimana.</p>
+    <p class="worldLine" id="worldLine"></p>
+    <p class="familyLine" id="familyLine"></p>
+    <div class="smallRow" style="justify-content:center">
+      <button type="button" class="smallBtn" id="speedBtn">⏩ Tempo loro: normale</button>
     </div>
     <div class="bigRow">
-      <button class="btn green" id="trainBtn" type="button">🧠 Allenamento in villaggio</button>
-      <button class="btn light" id="cyclePauseBtn2" type="button">⏸ Pausa ciclo</button>
+      <button class="btn orange" id="workBtn" type="button">▶ Lavoriamo</button>
+      <button class="btn light" id="freeBtn" type="button">🏠 Vita in villaggio</button>
+    </div>
+    <div class="bigRow">
+      <button class="btn green" id="trainBtn" type="button">🏃 Allenatevi · ognuno il suo</button>
+      <button class="btn light" id="cyclePauseBtn2" type="button">⏸ Pausa vita</button>
     </div>
   </section>
 
@@ -388,13 +400,13 @@ function $(id){return document.getElementById(id);}
 var STATUS={
   training:{label:"Si allena nel villaggio",short:"Si allena",color:"#7a4fa3",bg:"#efe6fb",fg:"#54306f"},
   working:{label:"Sta lavorando in ufficio",short:"Lavora",color:"#2e9e5b",bg:"#e2f4e8",fg:"#1c6b3c"},
-  waiting:{label:"Tempo libero nel villaggio",short:"Libero",color:"#e8a13a",bg:"#fdf0da",fg:"#8a5a10"},
+  waiting:{label:"Vive nel villaggio",short:"Vita",color:"#e8a13a",bg:"#fdf0da",fg:"#8a5a10"},
   done:{label:"Finito · tempo libero nel villaggio",short:"Libero",color:"#3a7bd5",bg:"#e3edfb",fg:"#24548f"},
   stopped:{label:"Fermato da te",short:"Fermato",color:"#c0453e",bg:"#fbe7e5",fg:"#8c2b26"}
 };
 var agents=[
  {id:"capo",name:"Capo",role:"Decide e divide",roleShort:"Decide",action:"Divido il lavoro",status:"working",
-  shirt:0x1f6f8b,card:"#0c3b3e",skin:0xc98a5e,hair:0x2b2118,roof:0xd96c47,wall:0xfff3da,scale:1.12,
+  gender:"m",coat:0x14424f,light:0x7fc4d8,patience:1.15,familyDesire:0.8,shirt:0x1f6f8b,card:"#0c3b3e",skin:0xc98a5e,hair:0x2b2118,roof:0xd96c47,wall:0xfff3da,scale:1.12,
   house:[-0.55,-4.75],rot:0.06,relax:[-2.75,5.55],relaxFace:0.35,office:[0,-2.45],officeFace:0,
   train:[-3.55,4.75],trainFace:0.35,trainLabel:"Salti e stretching",trainIcon:"🏋️",
   trainText:"Allenamento fisico sul tappeto relax: salti e stretching in piedi, poi guida la squadra in ufficio.",
@@ -402,7 +414,7 @@ var agents=[
   relaxText:"Tempo libero nella zona relax del villaggio: amaca, cucina con la pentola sul fuoco e tavolo per mangiare. Parla con gli altri e si riposa.",
   last:"Ultimo lavoro: ha diviso i compiti della giornata."},
  {id:"cercatore",name:"Cercatore",role:"Cerca le fonti",roleShort:"Cerca",action:"Cerco le fonti",status:"working",
-  shirt:0x2f6fd0,card:"#2f6fd0",skin:0xe8b48c,hair:0x171310,roof:0x7a4fa3,wall:0xf3e9fb,scale:0.85,
+  gender:"f",coat:0x274b8f,light:0x9fc2f2,patience:1.3,familyDesire:0.55,shirt:0x2f6fd0,card:"#2f6fd0",skin:0xe8b48c,hair:0x171310,roof:0x7a4fa3,wall:0xf3e9fb,scale:0.85,
   house:[-3.65,-2.65],rot:0.3,relax:[3.65,-0.45],relaxFace:0,office:[-3.15,-0.55],officeFace:0.46,
     train:[3.9,-1.05],trainFace:0,trainLabel:"Allenamento mentale · libro",trainIcon:"🧠",
   trainText:"Allenamento mentale in piedi al tavolino del caffè: legge il libro e ripassa le fonti nella testa.",
@@ -410,7 +422,7 @@ var agents=[
   relaxText:"Tempo libero al tavolino del caffè nel villaggio: legge un libro e si allena mentalmente.",
   last:"Ultimo lavoro: ha raccolto le fonti da verificare."},
  {id:"costruttore",name:"Costruttore",role:"Costruisce e scrive",roleShort:"Costruisce",action:"Costruisco e scrivo",status:"working",
-  shirt:0x7a4fa3,card:"#7a4fa3",skin:0xf0c8a0,hair:0x6b4423,roof:0xc0453e,wall:0xfdeee4,scale:0.85,
+  gender:"m",coat:0x4b2d6b,light:0xc4a3e0,patience:0.85,familyDesire:0.9,shirt:0x7a4fa3,card:"#7a4fa3",skin:0xf0c8a0,hair:0x6b4423,roof:0xc0453e,wall:0xfdeee4,scale:0.85,
   house:[3.7,-2.65],rot:-0.3,relax:[3.35,5.55],relaxFace:0.2,office:[3.15,-0.55],officeFace:-0.46,
     train:[3.45,4.9],trainFace:0.2,trainLabel:"Ballo e movimento",trainIcon:"🎵",
   trainText:"Allenamento fisico sulla pista: balla e si muove con la musica, gambe e braccia in movimento.",
@@ -418,7 +430,7 @@ var agents=[
   relaxText:"Tempo libero sulla pista da ballo del villaggio: balla, gioca con la palla e ascolta la musica.",
   last:"Ultimo lavoro: ha costruito la prima versione."},
  {id:"controllore",name:"Controllore",role:"Trova i buchi",roleShort:"Controlla",action:"Trovo i buchi",status:"working",
-  shirt:0xd94f3d,card:"#d94f3d",skin:0xa96b42,hair:0x100d0b,roof:0x2e8b6e,wall:0xe6f4ec,scale:0.85,
+  gender:"f",coat:0x8c2b26,light:0xf2a49a,patience:0.95,familyDesire:0.7,shirt:0xd94f3d,card:"#d94f3d",skin:0xa96b42,hair:0x100d0b,roof:0x2e8b6e,wall:0xe6f4ec,scale:0.85,
   house:[-3.85,3.35],rot:0.3,relax:[-0.2,2.3],relaxFace:0,office:[-2.25,1.65],officeFace:0.42,
     train:[-0.2,2.3],trainFace:0,trainLabel:"Camminata intorno alla piazza",trainIcon:"🏃",
   trainText:"Allenamento fisico: cammina in giro intorno alla piazzetta, senza stare seduto.",
@@ -426,7 +438,7 @@ var agents=[
   relaxText:"Tempo libero sul prato del villaggio: fa una girata camminando intorno alla piazzetta.",
   last:"Ultimo lavoro: ha trovato i buchi e li ha fatti chiudere."},
  {id:"memoria",name:"Memoria",role:"Salva tutto",roleShort:"Salva",action:"Salvo tutto",status:"working",
-  shirt:0x1e8a4f,card:"#1e8a4f",skin:0xd99e6f,hair:0x3a2a1a,roof:0xe0a52e,wall:0xfff6dd,scale:0.85,
+  gender:"f",coat:0x14532d,light:0x8fd8ae,patience:1.2,familyDesire:0.95,shirt:0x1e8a4f,card:"#1e8a4f",skin:0xd99e6f,hair:0x3a2a1a,roof:0xe0a52e,wall:0xfff6dd,scale:0.85,
   house:[3.85,3.3],rot:-0.3,relax:[-2.05,2.25],relaxFace:-2.7,office:[2.25,1.65],officeFace:-0.42,
     train:[-2.35,2.85],trainFace:-2.7,trainLabel:"Squat al mercato",trainIcon:"💪",
   trainText:"Allenamento fisico vicino al mercato: squat in piedi, su e giù, prima di tornare a salvare tutto in ufficio.",
@@ -444,7 +456,7 @@ var state={
   coins:{capo:20,cercatore:20,costruttore:20,controllore:20,memoria:20},
   purchases:{},
   trainings:{capo:0,cercatore:0,costruttore:0,controllore:0,memoria:0},
-  trainingIdx:0
+  trainingIdx:0,world:null
 };
 var STORE_KEY="casa-bot:v2";
 function loadSaved(){
@@ -479,10 +491,12 @@ function loadSaved(){
     if(d.purchases&&typeof d.purchases==="object")state.purchases=d.purchases;
     if(d.trainings)agents.forEach(function(a){if(typeof d.trainings[a.id]==="number")state.trainings[a.id]=d.trainings[a.id];});
     if(typeof d.trainingIdx==="number")state.trainingIdx=d.trainingIdx;
+    if(d.world&&typeof d.world==="object")state.world=d.world;
   }catch(e){}
 }
 function saveSaved(){
   try{
+    if(typeof serializeWorld==="function")state.world=serializeWorld();
     state.statuses={};state.prevStatuses={};
     agents.forEach(function(a){
       state.statuses[a.id]=a.status;
@@ -518,16 +532,18 @@ renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.1;
 var scene=new THREE.Scene();
-(function(){
-  var c=document.createElement("canvas");c.width=16;c.height=512;
-  var g=c.getContext("2d");
+var skyCanvas=document.createElement("canvas");skyCanvas.width=16;skyCanvas.height=512;
+var skyTex=new THREE.CanvasTexture(skyCanvas);skyTex.colorSpace=THREE.SRGBColorSpace;
+scene.background=skyTex;
+function paintSky(top,mid,low){
+  var g=skyCanvas.getContext("2d");
   var grad=g.createLinearGradient(0,0,0,512);
-  grad.addColorStop(0,"#6fa8cf");grad.addColorStop(0.45,"#c9c9b8");
-  grad.addColorStop(0.72,"#f9c784");grad.addColorStop(1,"#f7e0b8");
+  grad.addColorStop(0,top);grad.addColorStop(0.5,mid);
+  grad.addColorStop(0.78,low);grad.addColorStop(1,low);
   g.fillStyle=grad;g.fillRect(0,0,16,512);
-  var t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
-  scene.background=t;
-})();
+  skyTex.needsUpdate=true;
+}
+paintSky("#6fa8cf","#c9c9b8","#f7e0b8");
 scene.fog=new THREE.Fog(0xf2d7ae,45,90);
 var camera=new THREE.PerspectiveCamera(50,1,0.1,160);
 scene.add(new THREE.HemisphereLight(0xffe3c0,0x7d9b6a,0.9));
@@ -565,10 +581,11 @@ function sph(r,color,x,y,z,parent,rough){
 var sunBall=new THREE.Mesh(new THREE.SphereGeometry(1.5,24,18),
   new THREE.MeshBasicMaterial({color:0xffd95e}));
 sunBall.position.set(-15,7.5,-22);villageGroup.add(sunBall);
-var clouds=[];
+var clouds=[],cloudMats=[],foliageMats=[],lampMats=[];
 function cloud(x,y,z,s){
   var grp=new THREE.Group();grp.position.set(x,y,z);grp.scale.setScalar(s);villageGroup.add(grp);
   var m=new THREE.MeshStandardMaterial({color:0xfff6e8,roughness:1,transparent:true,opacity:0.92});
+  cloudMats.push(m);
   [[0,0,0,1],[0.95,-0.12,0,0.72],[-0.95,-0.14,0,0.66],[0.35,0.34,0,0.62]].forEach(function(p){
     var b=new THREE.Mesh(new THREE.SphereGeometry(p[3],20,14),m);
     b.position.set(p[0],p[1],p[2]);b.scale.y=0.62;grp.add(b);
@@ -579,6 +596,16 @@ cloud(-8.5,8.6,-15,1.5);cloud(6.5,9.6,-17,1.9);cloud(0.5,10.8,-20,1.4);cloud(12,
 box(10.6,0.7,14.2,0x8a6844,0,-0.48,0,villageGroup,0.95);
 var grass=box(10.9,0.26,14.5,0x74b95e,0,-0.13,0,villageGroup,0.95);
 grass.castShadow=false;
+var grassMat=grass.material;
+var snowGround=box(10.85,0.035,14.45,0xf4f8fb,0,0.012,0,villageGroup,0.95);
+snowGround.castShadow=false;snowGround.receiveShadow=true;
+snowGround.material.transparent=true;snowGround.material.opacity=0;snowGround.visible=false;
+var puddles=[];
+[[-1.3,-1.8,0.55],[1.15,2.1,0.45],[-2.7,4.2,0.5],[2.9,-3.4,0.42],[0.4,6.2,0.6]].forEach(function(p){
+  var pu=cyl(p[2],p[2]*0.82,0.018,0x7fb6cf,p[0],0.045,p[1],villageGroup,24);
+  pu.castShadow=false;pu.material.transparent=true;pu.material.opacity=0;pu.visible=false;
+  pu.scale.z=0.62;puddles.push(pu);
+});
 [[-4.2,-5.2,1.2],[4.3,-5.0,1.1],[-4.5,6.3,1.1],[4.6,6.4,1.0]].forEach(function(p){
   var m=cyl(p[2],p[2],0.03,0x86c96e,p[0],0.015,p[1],villageGroup,28);
   m.castShadow=false;
@@ -626,12 +653,15 @@ piazzaRing.castShadow=false;
   cyl(0.16,0.16,0.05,0xf2b33d,0,0.46,0.22,spk,24).rotation.x=Math.PI/2;
   cyl(0.09,0.09,0.05,0xffffff,0,0.17,0.22,spk,20).rotation.x=Math.PI/2;
 })();
+var snowCaps=[];
 function tree(x,z,s){
   var grp=new THREE.Group();grp.position.set(x,0,z);grp.scale.setScalar(s||1);villageGroup.add(grp);
   cyl(0.11,0.16,0.95,0x7a5230,0,0.47,0,grp);
-  sph(0.72,0x3d9e63,0,1.5,0,grp,0.95);
-  sph(0.5,0x4cb574,-0.48,1.18,0.14,grp,0.95);
-  sph(0.46,0x2f8a52,0.48,1.24,-0.1,grp,0.95);
+  foliageMats.push(sph(0.72,0x3d9e63,0,1.5,0,grp,0.95).material);
+  foliageMats.push(sph(0.5,0x4cb574,-0.48,1.18,0.14,grp,0.95).material);
+  foliageMats.push(sph(0.46,0x2f8a52,0.48,1.24,-0.1,grp,0.95).material);
+  var cap=sph(0.58,0xf4f8fb,0,1.94,0,grp,0.95);
+  cap.scale.set(1,0.34,1);cap.visible=false;snowCaps.push(cap);
   sph(0.09,0xd94f4f,0.35,1.62,0.5,grp,0.5);
   sph(0.09,0xd94f4f,-0.42,1.42,0.42,grp,0.5);
   sph(0.09,0xf2b33d,0.05,1.95,0.3,grp,0.5);
@@ -648,6 +678,7 @@ function lamp(x,z){
   cyl(0.045,0.06,1.5,0x33454f,0,0.75,0,grp);
   var bulb=new THREE.Mesh(new THREE.SphereGeometry(0.17,18,14),
     new THREE.MeshStandardMaterial({color:0xffe9a8,emissive:0xffc95e,emissiveIntensity:1.6,roughness:0.3}));
+  lampMats.push(bulb.material);
   bulb.position.y=1.62;grp.add(bulb);
   var cap=new THREE.Mesh(new THREE.ConeGeometry(0.27,0.2,10),mat(0x33454f,0.6));
   cap.position.y=1.8;cap.castShadow=true;grp.add(cap);
@@ -825,18 +856,36 @@ function house(agent){
 function character(agent){
   var grp=new THREE.Group();scene.add(grp);
   var body=new THREE.Group();grp.add(body);
-  agent.legs=[];agent.knees=[];
+  agent.legs=[];agent.knees=[];agent.legMats=[];agent.armMats=[];
   [-0.15,0.15].forEach(function(x){
     var hip=new THREE.Group();hip.position.set(x,0.86,0);body.add(hip);
-    cyl(0.105,0.09,0.4,0x2c3e50,0,-0.19,0,hip);
+    agent.legMats.push(cyl(0.105,0.09,0.4,0x2c3e50,0,-0.19,0,hip).material);
     var knee=new THREE.Group();knee.position.set(0,-0.38,0);hip.add(knee);
-    cyl(0.085,0.075,0.4,0x2c3e50,0,-0.19,0,knee);
+    agent.legMats.push(cyl(0.085,0.075,0.4,0x2c3e50,0,-0.19,0,knee).material);
     box(0.17,0.1,0.3,0xffffff,0,-0.41,0.06,knee,0.5);
     agent.legs.push(hip);agent.knees.push(knee);
   });
   var torso=new THREE.Mesh(new THREE.CapsuleGeometry(0.3,0.4,6,18),mat(agent.shirt,0.65));
   torso.position.y=1.22;torso.castShadow=true;body.add(torso);
+  agent.torsoMat=torso.material;agent.outfitColor=agent.shirt;
   cyl(0.16,0.19,0.12,0xffffff,0,1.56,0.02,body);
+  /* vestito per le femmine, visibile in ogni stagione */
+  if(agent.gender==="f"){
+    var skirt=new THREE.Mesh(new THREE.CylinderGeometry(0.27,0.5,0.62,22,1,true),
+      mat(agent.shirt,0.7));
+    skirt.position.y=0.82;skirt.castShadow=true;body.add(skirt);
+    agent.skirt=skirt;agent.skirtMat=skirt.material;
+  }
+  /* cappotto / giacca antipioggia, sciarpa: compaiono col freddo e la pioggia */
+  var coat=new THREE.Mesh(new THREE.CapsuleGeometry(0.37,0.5,6,18),
+    mat(agent.coat||0x33454f,0.8));
+  coat.position.y=1.16;coat.scale.set(1,1,0.92);coat.castShadow=true;body.add(coat);
+  agent.coatMesh=coat;coat.visible=false;
+  box(0.09,0.62,0.04,0xf7efe0,0,1.18,0.35,coat,0.8);
+  var scarfAll=new THREE.Mesh(new THREE.TorusGeometry(0.2,0.075,10,22),
+    mat(agent.gender==="f"?0xe87ab0:0xf2b33d,0.9));
+  scarfAll.position.y=1.6;scarfAll.rotation.x=Math.PI/2;scarfAll.castShadow=true;body.add(scarfAll);
+  agent.scarfMesh=scarfAll;scarfAll.visible=false;
   agent.arms=[];
   [-1,1].forEach(function(side){
     var shoulder=new THREE.Group();
@@ -844,21 +893,75 @@ function character(agent){
     body.add(shoulder);
     var upper=cyl(0.09,0.08,0.42,agent.shirt,side*0.04,-0.19,0.02,shoulder);
     upper.rotation.z=side*0.18;
+    agent.armMats.push(upper.material);
     var fore=cyl(0.07,0.06,0.38,agent.skin,side*0.07,-0.44,0.1,shoulder);
     fore.rotation.x=0.5;
     sph(0.08,agent.skin,side*0.07,-0.58,0.2,shoulder);
+    if(agent.gender==="f")sph(0.028,0xe87ab0,side*0.07,-0.64,0.26,shoulder,0.4);
     agent.arms.push(shoulder);
   });
+  /* ombrello personale, anello di matrimonio */
+  var umbrella=new THREE.Group();umbrella.position.set(0.48,1.28,0.24);
+  umbrella.rotation.z=-0.16;body.add(umbrella);
+  cyl(0.022,0.022,0.95,0x5b4632,0,0.28,0,umbrella,8);
+  var canopyU=new THREE.Mesh(new THREE.ConeGeometry(0.62,0.26,12),
+    mat(agent.gender==="f"?0xe87ab0:(agent.coat||0x33454f),0.75));
+  canopyU.position.y=0.78;canopyU.castShadow=true;umbrella.add(canopyU);
+  sph(0.045,0xf2b33d,0,0.95,0,umbrella,0.4);
+  umbrella.visible=false;agent.umbrella=umbrella;
+  var ringMesh=new THREE.Mesh(new THREE.TorusGeometry(0.055,0.018,8,16),mat(0xf2b33d,0.3));
+  ringMesh.position.set(0.4,0.88,0.24);ringMesh.visible=false;body.add(ringMesh);
+  agent.ringMesh=ringMesh;
   var headGrp=new THREE.Group();headGrp.position.y=1.92;body.add(headGrp);
   sph(0.29,agent.skin,0,0,0,headGrp,0.55);
   var hair=sph(0.305,agent.hair,0,0.13,-0.085,headGrp,0.85);
-  hair.scale.set(1,0.78,0.95);
+  hair.scale.set(1,0.78,0.95);agent.hairMat=hair.material;
+  if(agent.gender==="f"){
+    /* capelli lunghi, coda e trucco visibile ma semplice */
+    var longHair=new THREE.Mesh(new THREE.CapsuleGeometry(0.24,0.5,6,16),mat(agent.hair,0.85));
+    longHair.position.set(0,-0.28,-0.2);longHair.scale.set(1.08,1,0.62);
+    longHair.castShadow=true;headGrp.add(longHair);
+    agent.longHair=longHair;
+    var bun=sph(0.13,agent.hair,0,0.3,-0.22,headGrp,0.85);
+    agent.bun=bun;
+    var bow=box(0.2,0.07,0.05,0xe87ab0,0.14,0.3,-0.08,headGrp,0.6);
+    bow.rotation.z=0.35;agent.hairBow=bow;
+    [-0.105,0.105].forEach(function(x){
+      box(0.09,0.018,0.02,0x1c1c1c,x,0.095,0.275,headGrp,0.4);
+      var lash=box(0.07,0.014,0.02,0x1c1c1c,x+(x<0?-0.045:0.045),0.045,0.27,headGrp,0.4);
+      lash.rotation.z=x<0?0.5:-0.5;
+    });
+  }else if(agent.id==="capo"||agent.id==="costruttore"){
+    var beard=sph(0.2,agent.hair,0,-0.19,0.16,headGrp,0.9);
+    beard.scale.set(1,0.72,0.62);
+  }
   sph(0.042,0x1c1c1c,-0.105,0.02,0.265,headGrp,0.35);
   sph(0.042,0x1c1c1c,0.105,0.02,0.265,headGrp,0.35);
-  sph(0.052,0xe89a8a,-0.18,-0.09,0.22,headGrp,0.7).scale.z=0.5;
-  sph(0.052,0xe89a8a,0.18,-0.09,0.22,headGrp,0.7).scale.z=0.5;
-  var mouth=new THREE.Mesh(new THREE.TorusGeometry(0.065,0.015,8,16,Math.PI),mat(0x8c4a3a,0.6));
+  sph(agent.gender==="f"?0.065:0.052,agent.gender==="f"?0xf0a0b5:0xe89a8a,-0.18,-0.09,0.22,headGrp,0.7).scale.z=0.5;
+  sph(agent.gender==="f"?0.065:0.052,agent.gender==="f"?0xf0a0b5:0xe89a8a,0.18,-0.09,0.22,headGrp,0.7).scale.z=0.5;
+  var mouth=new THREE.Mesh(new THREE.TorusGeometry(0.065,agent.gender==="f"?0.026:0.015,8,16,Math.PI),
+    mat(agent.gender==="f"?0xd94f6f:0x8c4a3a,0.6));
   mouth.position.set(0,-0.08,0.27);mouth.rotation.z=Math.PI;headGrp.add(mouth);
+  agent.lipMat=mouth.material;
+  /* cuffia invernale, cappello da sole e occhiali da sole */
+  var beanie=new THREE.Group();beanie.position.y=0.2;headGrp.add(beanie);
+  var beanieTop=sph(0.31,agent.gender==="f"?0xe87ab0:(agent.coat||0x33454f),0,0.05,-0.03,beanie,0.9);
+  beanieTop.scale.set(1,0.62,1);
+  cyl(0.31,0.32,0.11,0xf7efe0,0,-0.04,-0.02,beanie,20);
+  sph(0.085,0xffffff,0,0.27,-0.03,beanie,0.95);
+  beanie.visible=false;agent.beanie=beanie;
+  var sunHat=new THREE.Group();sunHat.position.y=0.24;sunHat.rotation.z=0.08;headGrp.add(sunHat);
+  cyl(0.46,0.48,0.045,0xf3e3bd,0,0,0,sunHat,24);
+  cyl(0.24,0.28,0.17,0xf3e3bd,0,0.09,0,sunHat,20);
+  cyl(0.29,0.29,0.06,agent.gender==="f"?0xe87ab0:0x2e7d8c,0,0.03,0,sunHat,20);
+  sunHat.visible=false;agent.sunHat=sunHat;
+  var shades=new THREE.Group();shades.position.set(0,0.03,0.285);headGrp.add(shades);
+  [-0.11,0.11].forEach(function(x){
+    var lensM=box(0.16,0.11,0.03,0x17323b,x,0,0,shades,0.25);
+    lensM.castShadow=false;
+  });
+  box(0.07,0.025,0.03,0x17323b,0,0.02,0,shades,0.3).castShadow=false;
+  shades.visible=false;agent.shades=shades;
   if(agent.id==="capo"){
     cyl(0.19,0.22,0.1,0xf2b33d,0,0.29,0.02,headGrp);
     box(0.32,0.035,0.19,0xf2b33d,0,0.25,0.29,headGrp,0.6);
@@ -901,6 +1004,75 @@ function character(agent){
   sph(0.09,0xf28c28,0.08,0.2,0.05,basket,0.6);
   sph(0.09,0x4cb574,0,0.22,-0.08,basket,0.6);
   basket.visible=false;agent.basket=basket;
+  /* oggetti della vita vera, mostrati solo durante l'attività giusta */
+  agent.props={};
+  var cup=new THREE.Group();cup.position.set(0.42,0.98,0.34);body.add(cup);
+  cyl(0.075,0.06,0.11,0xffffff,0,0,0,cup);
+  cyl(0.065,0.065,0.02,0x6b4423,0,0.055,0,cup);
+  var cupHandle=new THREE.Mesh(new THREE.TorusGeometry(0.045,0.013,8,16),mat(0xffffff,0.5));
+  cupHandle.position.set(0.085,0,0);cup.add(cupHandle);
+  cup.visible=false;agent.props.cup=cup;
+  var plate=new THREE.Group();plate.position.set(0,1.0,0.44);body.add(plate);
+  cyl(0.18,0.13,0.035,0xffffff,0,0,0,plate,22);
+  sph(0.1,0xf28c28,0,0.045,0,plate,0.7).scale.y=0.55;
+  sph(0.07,0x4cb574,0.09,0.04,0.06,plate,0.7).scale.y=0.6;
+  plate.visible=false;agent.props.plate=plate;
+  var broom=new THREE.Group();broom.position.set(0.34,0.78,0.4);
+  broom.rotation.z=0.45;broom.rotation.x=-0.25;body.add(broom);
+  cyl(0.028,0.028,1.2,0x9a6b43,0,0,0,broom,8);
+  box(0.3,0.26,0.09,0xe0c26a,0,-0.68,0,broom,0.95);
+  broom.visible=false;agent.props.broom=broom;
+  var pball=new THREE.Group();pball.position.set(0.3,0.2,0.45);body.add(pball);
+  sph(0.19,0xd94f4f,0,0,0,pball,0.5);
+  var pband=new THREE.Mesh(new THREE.TorusGeometry(0.19,0.03,8,24),mat(0xffffff,0.5));
+  pband.rotation.x=Math.PI/2.4;pball.add(pband);
+  pball.visible=false;agent.props.ball=pball;
+  var weights=new THREE.Group();body.add(weights);
+  [-0.44,0.44].forEach(function(x){
+    var bar=cyl(0.025,0.025,0.3,0x33454f,x,0.8,0.28,weights,8);
+    bar.rotation.z=Math.PI/2;
+    sph(0.09,0x22303a,x-0.15,0.8,0.28,weights,0.5);
+    sph(0.09,0x22303a,x+0.15,0.8,0.28,weights,0.5);
+  });
+  weights.visible=false;agent.props.weights=weights;
+  var hobbyProp=new THREE.Group();body.add(hobbyProp);
+  if(agent.id==="capo"){
+    cyl(0.13,0.16,0.26,0x2e9e8f,0.44,0.88,0.36,hobbyProp,16);
+    var spout=cyl(0.035,0.05,0.34,0x2e9e8f,0.62,0.98,0.44,hobbyProp,8);
+    spout.rotation.z=0.9;
+  }else if(agent.id==="cercatore"){
+    box(0.32,0.21,0.15,0x22303a,0,1.56,0.4,hobbyProp,0.45);
+    cyl(0.075,0.085,0.1,0x9fd0e8,0,1.56,0.5,hobbyProp,16).rotation.x=Math.PI/2;
+  }else if(agent.id==="costruttore"){
+    var gbody=sph(0.3,0xb97a3f,0.12,1.02,0.4,hobbyProp,0.7);
+    gbody.scale.set(1,1.15,0.45);
+    var gneck=box(0.09,0.62,0.06,0x7a5230,0.42,1.38,0.42,hobbyProp,0.7);
+    gneck.rotation.z=-0.7;
+  }else if(agent.id==="controllore"){
+    box(0.44,0.04,0.44,0xf7efe0,0,1.0,0.46,hobbyProp,0.8);
+    for(var ci=0;ci<4;ci++)for(var cj=0;cj<4;cj++)
+      if((ci+cj)%2)box(0.1,0.045,0.1,0x33454f,-0.16+ci*0.11,1.01,0.3+cj*0.11,hobbyProp,0.8);
+  }else if(agent.id==="memoria"){
+    box(0.34,0.44,0.05,0xe87ab0,0,1.08,0.44,hobbyProp,0.8).rotation.x=-0.35;
+    box(0.28,0.37,0.055,0xffffff,0,1.09,0.45,hobbyProp,0.9).rotation.x=-0.35;
+  }
+  hobbyProp.visible=false;agent.props.hobby=hobbyProp;
+  var gelato=new THREE.Group();gelato.position.set(0.42,1.02,0.36);body.add(gelato);
+  var cone=new THREE.Mesh(new THREE.ConeGeometry(0.09,0.24,12),mat(0xd9a45a,0.8));
+  cone.rotation.x=Math.PI;cone.position.y=-0.08;gelato.add(cone);
+  sph(0.1,agent.gender==="f"?0xe87ab0:0x9fd8ef,0,0.08,0,gelato,0.55);
+  sph(0.045,0xd94f4f,0,0.18,0,gelato,0.5);
+  gelato.visible=false;agent.props.gelato=gelato;
+  var beauty=new THREE.Group();beauty.position.set(0.42,1.08,0.36);body.add(beauty);
+  box(0.2,0.27,0.04,0xe87ab0,0,0,0,beauty,0.55);
+  var bMirror=new THREE.Mesh(new THREE.PlaneGeometry(0.16,0.22),
+    new THREE.MeshStandardMaterial({color:0xcfe9f5,roughness:0.12,metalness:0.45}));
+  bMirror.position.z=0.025;beauty.add(bMirror);
+  cyl(0.025,0.025,0.16,0x8a5a33,0,-0.2,0,beauty,8);
+  beauty.visible=false;agent.props.beauty=beauty;
+  var snowball=new THREE.Group();snowball.position.set(0.42,0.98,0.36);body.add(snowball);
+  sph(0.11,0xffffff,0,0,0,snowball,0.9);
+  snowball.visible=false;agent.props.snowball=snowball;
   /* fumetto attività nel tempo libero */
   var symbols={capo:"💬",cercatore:"📖",costruttore:"♪",controllore:"👣",memoria:"🛒"};
   var trainSymbols={capo:"🏋️",cercatore:"🧠",costruttore:"🎵",controllore:"🏃",memoria:"💪"};
@@ -917,6 +1089,11 @@ function character(agent){
     }
     agent.bubbleFreeTex=bubbleTex(symbols[agent.id]);
     agent.bubbleTrainTex=bubbleTex(trainSymbols[agent.id]||symbols[agent.id]);
+    agent.bubbleTexCache={};
+    agent.bubbleTexFor=function(sym){
+      if(!agent.bubbleTexCache[sym])agent.bubbleTexCache[sym]=bubbleTex(sym);
+      return agent.bubbleTexCache[sym];
+    };
     var bubble=new THREE.Sprite(new THREE.SpriteMaterial({map:agent.bubbleTrainTex,transparent:true,depthWrite:false}));
     bubble.position.set(0.54,2.28,0);bubble.scale.set(0.3,0.3,1);
     bubble.visible=false;grp.add(bubble);agent.bubble=bubble;
@@ -991,6 +1168,13 @@ var steamPuffs=[];
     cyl(0.15,0.12,0.04,0xffffff,x,0.69,0,table,20);
     sph(0.08,0xf28c28,x,0.73,0,table,0.7).scale.y=0.55;
   });
+  /* divano vero per il riposo */
+  var sofa=new THREE.Group();sofa.position.set(-4.3,0,4.82);sofa.rotation.y=1.15;villageGroup.add(sofa);
+  box(1.55,0.42,0.68,0x2e7d8c,0,0.32,0,sofa,0.95);
+  box(1.55,0.78,0.2,0x256b78,0,0.78,-0.3,sofa,0.95);
+  [-0.72,0.72].forEach(function(x){box(0.22,0.34,0.68,0x256b78,x,0.62,0,sofa,0.95);});
+  [-0.36,0.36].forEach(function(x){box(0.62,0.14,0.56,0xf3e3bd,x,0.56,0.03,sofa,0.95);});
+  box(0.4,0.4,0.13,0xf2b33d,-0.42,0.82,-0.16,sofa,0.95).rotation.z=0.15;
   var relaxSign=textSign("RELAX",1.02,0.35);
   relaxSign.position.set(-4.5,1.05,5.95);relaxSign.rotation.y=0.5;villageGroup.add(relaxSign);
   cyl(0.04,0.05,0.9,0x7a5230,-4.5,0.45,5.95,villageGroup,8);
@@ -1045,7 +1229,7 @@ var steamPuffs=[];
   sph(0.14,0xf28c28,1.05,0.44,0.85,shop,0.7);
 
   /* strada dalla casa del Capo al cancello verso l'ufficio */
-  var roadPts=[[1.45,-3.3],[2.05,-2.45],[2.05,3.7],[1.8,5.2],[1.5,7.35]];
+  var roadPts=[[1.45,-3.3],[2.05,-2.45],[2.05,3.7],[1.8,5.2],[1.5,6.95]];
   for(var ri=0;ri<roadPts.length-1;ri++){
     var x1=roadPts[ri][0],z1=roadPts[ri][1],x2=roadPts[ri+1][0],z2=roadPts[ri+1][1];
     var len=Math.hypot(x2-x1,z2-z1);
@@ -1062,6 +1246,60 @@ var steamPuffs=[];
   cyl(0.07,0.09,1.7,0x8a5a33,2.15,0.85,6.85,villageGroup,10);
   var gateSign=textSign("UFFICIO →",1.38,0.4,"#0c3b3e");
   gateSign.position.set(1.5,1.8,6.85);villageGroup.add(gateSign);
+})();
+
+/* pioggia e neve vere nel villaggio */
+function makePrecip(count,size,color,opacity){
+  var pos=new Float32Array(count*3);
+  for(var i=0;i<count;i++){
+    pos[i*3]=(Math.random()-0.5)*11;
+    pos[i*3+1]=Math.random()*7;
+    pos[i*3+2]=(Math.random()-0.5)*14.5;
+  }
+  var geo=new THREE.BufferGeometry();
+  geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
+  var pts=new THREE.Points(geo,new THREE.PointsMaterial({
+    color:color,size:size,transparent:true,opacity:opacity,depthWrite:false}));
+  pts.visible=false;pts.frustumCulled=false;villageGroup.add(pts);
+  return pts;
+}
+var rainPts=makePrecip(650,0.055,0xbfe0f2,0.85);
+var snowPts=makePrecip(420,0.11,0xffffff,0.95);
+var snowman=new THREE.Group();snowman.position.set(1.15,0,1.85);villageGroup.add(snowman);
+sph(0.42,0xf7fbff,0,0.36,0,snowman,0.95);
+sph(0.3,0xf7fbff,0,0.92,0,snowman,0.95);
+sph(0.21,0xf7fbff,0,1.34,0,snowman,0.95);
+sph(0.035,0x22282e,-0.07,1.4,0.19,snowman,0.5);
+sph(0.035,0x22282e,0.07,1.4,0.19,snowman,0.5);
+var carrot=new THREE.Mesh(new THREE.ConeGeometry(0.045,0.24,10),mat(0xf28c28,0.7));
+carrot.position.set(0,1.32,0.3);carrot.rotation.x=Math.PI/2;snowman.add(carrot);
+cyl(0.2,0.2,0.05,0x33454f,0,1.55,0,snowman,18);
+cyl(0.13,0.13,0.2,0x33454f,0,1.66,0,snowman,18);
+snowman.visible=false;
+/* tettoie trasparenti: cucina/tavolo e pista restano usabili con la pioggia */
+function canopy(x,z,w,d,rot,color){
+  var grp=new THREE.Group();grp.position.set(x,0,z);grp.rotation.y=rot||0;villageGroup.add(grp);
+  [[-w/2,-d/2],[w/2,-d/2],[-w/2,d/2],[w/2,d/2]].forEach(function(p){
+    cyl(0.04,0.05,2.55,0x7a5230,p[0],1.27,p[1],grp,8);
+  });
+  var roof=box(w+0.35,0.07,d+0.35,color,0,2.62,0,grp,0.85);
+  roof.material.transparent=true;roof.material.opacity=0.55;roof.castShadow=false;
+  return grp;
+}
+canopy(-1.65,5.65,2.5,2.3,0.15,0xf2b33d);
+canopy(3.35,5.55,2.0,2.0,0,0x7a4fa3);
+/* specchio per capelli, trucco e cura di sé nella zona relax */
+(function beautyCorner(){
+  var grp=new THREE.Group();grp.position.set(-3.55,0,4.55);grp.rotation.y=0.75;villageGroup.add(grp);
+  box(0.72,1.05,0.07,0xe87ab0,0,1.05,0,grp,0.6);
+  var mirror=new THREE.Mesh(new THREE.PlaneGeometry(0.58,0.9),
+    new THREE.MeshStandardMaterial({color:0xcfe9f5,roughness:0.12,metalness:0.45}));
+  mirror.position.set(0,1.05,0.045);grp.add(mirror);
+  box(0.9,0.08,0.42,0xffffff,0,0.48,0.18,grp,0.7);
+  [-0.35,0.35].forEach(function(x){box(0.07,0.48,0.07,0xb98a4a,x,0.24,0.3,grp,0.8);});
+  sph(0.07,0xd94f6f,-0.2,0.58,0.2,grp,0.5);
+  sph(0.07,0x7a4fa3,0.02,0.58,0.24,grp,0.5);
+  sph(0.07,0xf2b33d,0.24,0.58,0.2,grp,0.5);
 })();
 
 /* casa del Capo più ricca: portico e garage */
@@ -1119,11 +1357,11 @@ function makeCar(color,scale){
   car.userData.wheels=wheels;car.userData.bodyMat=bodyMat;
   return car;
 }
-var CAR_ROUTE=[[1.45,-2.95],[2.05,-2.45],[2.05,3.7],[1.8,5.2],[1.5,7.45]];
+var CAR_ROUTE=[[1.45,-2.95],[2.05,-2.45],[2.05,3.7],[1.8,5.2],[1.5,6.95]];
 var capoCar=makeCar(0x1f6f8b,0.72);
 capoCar.position.set(CAR_ROUTE[0][0],0,CAR_ROUTE[0][1]);
 villageGroup.add(capoCar);
-var commute={active:false,dir:0,dist:0,total:0};
+var commute={active:false,dir:0,dist:0,total:0,lifeTrip:false,waiting:false,waitTimer:null};
 var carAtHome=true,capoInCar=false;
 (function(){
   for(var i=0;i<CAR_ROUTE.length-1;i++)
@@ -1146,13 +1384,13 @@ function carAtDistance(d){
 
 /* vicini del villaggio: amici fuori dal lavoro, in ufficio lavorano solo i cinque */
 var neighbors=[
- {id:"rosa",name:"Nonna Rosa",shirt:0xe87ab0,skin:0xe8b48c,hair:0xe8e2d8,kind:"market",
+ {id:"rosa",name:"Nonna Rosa",gender:"f",coat:0x9c4a72,light:0xf6c6da,shirt:0xe87ab0,skin:0xe8b48c,hair:0xe8e2d8,kind:"market",
   pos:[-4.45,1.55],face:1.1,symbol:"👋"},
- {id:"beppe",name:"Beppe",shirt:0x8a6d3b,skin:0xc98a5e,hair:0x4a3826,kind:"talk",
-  pos:[-1.85,6.0],face:-1.0,symbol:"💬"},
- {id:"sara",name:"Sara",shirt:0xff7a59,skin:0xf0c8a0,hair:0x2b1608,kind:"dance",
+ {id:"beppe",name:"Beppe",gender:"m",coat:0x5b4632,light:0xd8c49c,shirt:0x8a6d3b,skin:0xc98a5e,hair:0x4a3826,kind:"talk",
+  pos:[-3.05,6.45],face:-1.0,symbol:"💬"},
+ {id:"sara",name:"Sara",gender:"f",coat:0xb84a32,light:0xffc4ae,shirt:0xff7a59,skin:0xf0c8a0,hair:0x2b1608,kind:"dance",
   pos:[4.2,5.05],face:-0.7,symbol:"♪"},
- {id:"luca",name:"Luca",shirt:0x3aa6a0,skin:0xd99e6f,hair:0x171310,kind:"walk",
+ {id:"luca",name:"Luca",gender:"m",coat:0x1f6f6a,light:0x9fd8d2,shirt:0x3aa6a0,skin:0xd99e6f,hair:0x171310,kind:"walk",
   pos:[0.95,0.45],face:0,symbol:"👋"}
 ];
 neighbors.forEach(function(n){
@@ -1259,9 +1497,13 @@ function syncPresence(){
     if(a.tag&&!a.group.visible)a.tag.style.display="none";
   });
   neighbors.forEach(function(n){n.group.visible=view==="village";});
+  if(typeof children!=="undefined"&&children)children.forEach(function(c){
+    c.group.visible=view==="village";
+    if(c.tag&&view!=="village")c.tag.style.display="none";
+  });
 }
 function syncCar(){
-  if(commute.active)return;
+  if(commute.active||capoInCar)return;
   if(placeOf(agentById("capo"))==="office"){
     carAtHome=false;
     var p=carAtDistance(commute.total);
@@ -1278,20 +1520,27 @@ function walkPoint(t,rx,rz,dir,phase){
 }
 function targetFor(a){
   if(placeOf(a)==="office")return a.office;
-  if(a.id==="controllore"&&(a.status==="training"||a.status==="waiting"||a.status==="done"))
-    return walkPoint(performance.now()/1000,1.22,1.45,1,0);
-  if(a.status==="training"&&a.train)return a.train;
+  if(a.route&&a.route.length)return a.route[0];
+  if(a.life&&a.life.spot)return a.life.spot.pos;
   return a.relax;
 }
 function idleFaceFor(a){
   if(placeOf(a)==="office")return a.officeFace||0;
-  if(a.status==="training"&&a.trainFace!=null)return a.trainFace;
+  if(a.life&&a.life.spot)return a.life.spot.face;
   return a.relaxFace!=null?a.relaxFace:0.25;
 }
 function teleportAgents(){
   agents.forEach(function(a){
-    var t=targetFor(a);
-    a.group.position.set(t[0],0,t[1]);
+    if(placeOf(a)==="village"&&a.life&&a.life.spot){
+      a.group.position.set(a.life.spot.pos[0],0,a.life.spot.pos[1]);
+      a.route=[];
+      if(a.life.phase==="walk"&&a.life.act.id!=="passeggiata"){
+        a.life.phase="do";
+      }
+    }else{
+      var t=targetFor(a);
+      a.group.position.set(t[0],0,t[1]);
+    }
     a.faceY=idleFaceFor(a);
     a.group.rotation.y=a.faceY;
     a.moving=false;
@@ -1399,9 +1648,11 @@ agents.forEach(function(a){
 function refreshTag(a){
   var s=STATUS[a.status];
   var stato=capoInCar&&a.id==="capo"
-    ?(commute.dir>0?"in macchina verso l'ufficio":"in macchina verso casa")
-    :s.label.toLowerCase();
-  a.tag.innerHTML='<span class="dot" style="background:'+s.color+'"></span>'+a.name;
+    ?(commute.dir>0?"in macchina":"in macchina verso casa")
+    :a.status==="working"?"al lavoro in ufficio"
+    :a.status==="stopped"?"fermato da te"
+    :activityLine(a).toLowerCase();
+  a.tag.innerHTML='<span class="dot" style="background:'+s.color+'"></span>'+lifeTagText(a);
   a.tag.setAttribute("aria-label","Apri "+a.name+", "+a.role+", "+stato);
   a.tag.title=a.name+" · "+stato;
   a.tag.classList.toggle("sel",selected===a);
@@ -1414,15 +1665,23 @@ function placeTags(){
   agents.forEach(function(a){
     if(!isHere(a)){a.tag.style.display="none";a.tagX=null;a.tagDX=null;return;}
     a.head.getWorldPosition(a.headWorld);
-    projV.copy(a.headWorld);projV.y+=0.4;projV.project(camera);
+    projV.copy(a.headWorld);projV.y+=0.34;projV.project(camera);
     if(projV.z>=1){a.tag.style.display="none";a.tagX=null;a.tagDX=null;return;}
     a.tag.style.display="block";
     items.push({a:a,x:(projV.x*0.5+0.5)*w,y:(-projV.y*0.5+0.5)*h,
-      tw:a.tag.offsetWidth||70,th:a.tag.offsetHeight||19});
+      tw:a.tag.offsetWidth||58,th:a.tag.offsetHeight||16});
+  });
+  if(typeof children!=="undefined"&&children&&view==="village")children.forEach(function(c){
+    c.head.getWorldPosition(c.headWorld);
+    projV.copy(c.headWorld);projV.y+=0.3;projV.project(camera);
+    if(projV.z>=1){c.tag.style.display="none";return;}
+    c.tag.style.display="block";
+    items.push({a:c,x:(projV.x*0.5+0.5)*w,y:(-projV.y*0.5+0.5)*h,
+      tw:c.tag.offsetWidth||48,th:c.tag.offsetHeight||15});
   });
   function clampXY(it,x,y){
     return [Math.max(it.tw/2+3,Math.min(w-it.tw/2-3,x)),
-            Math.max(54+it.th,Math.min(h-64,y))];
+            Math.max(48+it.th,Math.min(h-62,y))];
   }
   /* Cartelli mai sovrapposti, anche a 390px e mentre camminano: per
      ognuno si provano tanti piccoli spostamenti intorno alla testa e si
@@ -1431,8 +1690,8 @@ function placeTags(){
      così non saltano da una parte all'altra. Sotto la testa costa di
      più: il cartello sta sopra, attaccato alla persona. */
   var offsets=[];
-  for(var dy=-96;dy<=48;dy+=12)
-    for(var dx=-126;dx<=126;dx+=18)
+  for(var dy=-92;dy<=44;dy+=10)
+    for(var dx=-120;dx<=120;dx+=14)
       offsets.push([dx,dy]);
   items.sort(function(p,q){return (p.y-q.y)||(p.x-q.x);});
   var placed=[];
@@ -1443,8 +1702,8 @@ function placeTags(){
       var overlap=0;
       for(var m=0;m<placed.length;m++){
         var P=placed[m];
-        var ox=(it.tw+P.tw)/2+6-Math.abs(xy[0]-P.x);
-        var oy=(it.th+P.th)/2+6-Math.abs(xy[1]-P.y);
+        var ox=(it.tw+P.tw)/2+5-Math.abs(xy[0]-P.x);
+        var oy=(it.th+P.th)/2+5-Math.abs(xy[1]-P.y);
         if(ox>0&&oy>0)overlap+=ox*oy;
       }
       var ddx=xy[0]-it.x,ddy=xy[1]-it.y;
@@ -1477,17 +1736,14 @@ function nextInRotation(){
   return agents.filter(function(a){return state.medals[a.id]===min;})[0];
 }
 function refreshCards(){
-  var inOffice=0,inVillage=0,working=0,free=0,training=0;
+  var inOffice=0,inVillage=0,working=0;
   agents.forEach(function(a){
     var place=placeOf(a);
     if(place==="office")inOffice++;else inVillage++;
     if(a.status==="working")working++;
-    if(a.status==="waiting"||a.status==="done")free++;
-    if(a.status==="training")training++;
     var line=a.status==="working"?a.action+" · Ufficio"
-      :a.status==="training"?(a.trainLabel||"Allenamento")+" · Villaggio"
       :a.status==="stopped"?"Fermato · "+(place==="office"?"Ufficio":"Villaggio")
-      :"Tempo libero · Villaggio";
+      :activityLine(a);
     a.cardEl.innerHTML="<b>"+a.name+" · "+a.roleShort+"</b><span>"+line+"</span>";
     a.cardEl.classList.toggle("sel",selected===a);
     refreshTag(a);
@@ -1496,44 +1752,36 @@ function refreshCards(){
   var nxt=nextInRotation();
   $("prizeLine").textContent="★ Premi in rotazione equa: prossimo premio a "+nxt.name+
     "; chi è avanti aspetta finché gli altri raggiungono.";
-  $("statusLine").textContent=commute.active
+  $("statusLine").textContent=commute.lifeTrip||commute.waiting
+    ?"Il Capo è in macchina sulla strada del villaggio. Gli altri continuano la loro vita: nessuno sta facendo la stessa cosa."
+    :commute.active
     ?(commute.dir>0
-      ?"Il Capo va in macchina in ufficio, solo sulla strada verso il cancello UFFICIO. Gli altri sono già in ufficio: nel villaggio le case sono vuote."
-      :"Il Capo torna in macchina a casa, solo sulla strada dal cancello UFFICIO. Gli altri sono già in tempo libero nel villaggio.")
-    :training===agents.length
-    ?"Allenamento in villaggio, tutti in piedi: Capo salti, Cercatore libro mentale, Costruttore ballo, Controllore camminata, Memoria squat. Poi vanno in ufficio a lavorare."
+      ?"Il Capo va in macchina in ufficio perché lo hai chiamato tu. Gli altri sono già ai loro posti: nel villaggio le case sono vuote."
+      :"Il Capo torna in macchina a casa. Gli altri sono già tornati alla loro vita nel villaggio.")
     :working===agents.length
-    ?"Tutti in ufficio a lavorare. Nel villaggio le case sono vuote: nessuno sta in due posti."
-    :free===agents.length
-      ?"Tutti in tempo libero nel villaggio: relax e cucina, ballo, girata sul prato, mercato e vicini. L'ufficio è vuoto."
-      :inOffice+" in ufficio, "+inVillage+" in villaggio. Ognuno sta in un unico posto: lavoro in ufficio, tempo libero in villaggio.";
+    ?"Tutti in ufficio a lavorare perché li hai chiamati tu. Finito il lavoro, tornano alla loro vita nel villaggio."
+    :inVillage===agents.length
+      ?currentLifeSummary()
+      :inOffice+" in ufficio, "+inVillage+" in villaggio. Ognuno sta in un unico posto.";
   $("agentsTitle").textContent=view==="office"
     ?(inOffice===agents.length?"Stanza ufficio: tutti ai loro posti"
       :inOffice===0?"Stanza ufficio vuota: tutti in villaggio"
       :"Stanza ufficio: "+inOffice+" su "+agents.length+" qui")
-:(training===agents.length?"Villaggio: allenamento e vita vera"
-      :inVillage===agents.length?"Villaggio: tutti in tempo libero"
-      :inVillage===0?(commute.active&&commute.dir>0
-        ?"Villaggio: case vuote, Capo in macchina verso l'ufficio"
-        :"Villaggio: case vuote, tutti in ufficio")
-:"Villaggio: "+inVillage+" su "+agents.length+" qui");
+    :(inVillage===agents.length?"Villaggio: ognuno vive la sua giornata"
+      :inVillage===0?"Villaggio: case vuote, tutti in ufficio"
+      :"Villaggio: "+inVillage+" su "+agents.length+" qui");
   $("agentsSub").textContent=view==="office"&&inOffice===0
-    ?"Qui non c'è nessuno: sono in villaggio in tempo libero. Tocca Villaggio / casa per vederli, oppure Lavoriamo per farli venire in ufficio."
+    ?"Qui non c'è nessuno: stanno vivendo nel villaggio. Tocca Villaggio / casa per vederli, oppure Lavoriamo per farli venire in ufficio."
     :view==="village"&&inVillage===0
-      ?"Qui le case sono vuote: sono in ufficio a lavorare. Tocca Stanza ufficio per vederli, oppure Ferma · tempo libero per farli tornare in villaggio."
-      :training>0
-        ?"Si allenano in villaggio, in piedi e in movimento: allenamento mentale e fisico. Poi il ciclo li porta in ufficio a lavorare e dopo in tempo libero. Ognuno in un unico posto."
-        :"Ognuno sta in un unico posto: il lavoro si fa in ufficio, il tempo libero nel villaggio. Tocca un agente e vedi dove sta.";
+      ?"Qui le case sono vuote: sono in ufficio a lavorare. Tocca Stanza ufficio per vederli, oppure Vita in villaggio per farli tornare."
+:"Mondo piccolo loro: decidono da bisogni, carattere, clima e relazioni, senza durate fisse. Restano nel villaggio; in ufficio solo quando li chiami tu.";
   $("viewOfficeBtn").classList.toggle("sel",view==="office");
   $("viewVillageBtn").classList.toggle("sel",view==="village");
   $("hint").textContent=view==="office"
-    ?(inOffice===0?"Ufficio vuoto · Sono in villaggio in tempo libero"
+    ?(inOffice===0?"Ufficio vuoto · Stanno vivendo in villaggio"
       :"Ufficio · Trascina per girare · Tocca un agente")
-    :(inVillage===0?(commute.active&&commute.dir>0
-        ?"Villaggio · Capo in macchina sulla strada"
-        :"Villaggio · Case vuote, tutti in ufficio")
-      :training>0?"Villaggio · Allenamento"
-      :"Villaggio · Trascina per girare · Tocca un agente o una casa");
+    :(inVillage===0?"Villaggio · Case vuote, tutti in ufficio"
+:"Villaggio · "+dateShort()+" "+clockText()+" "+WEATHER[lifeState.weather].icon+" "+Math.round(lifeState.temp)+"°C · Tocca un agente");
   if(selected)refreshPanel();
 }
 function setView(v,teleport){
@@ -1546,22 +1794,36 @@ function setView(v,teleport){
   cam.target.copy(camHome[v].target);
   userZoomed=false;cam.radius=fitRadius();applyCamera();
   if(teleport!==false)teleportAgents();
+  if(typeof applyWeatherVisuals==="function"&&lifeState)applyWeatherVisuals();
   refreshCards();saveSaved();
 }
 $("viewOfficeBtn").addEventListener("click",function(){setView("office");});
 $("viewVillageBtn").addEventListener("click",function(){setView("village");});
-function startCommute(dir){
-  commute.active=true;commute.dir=dir;
+function startCommute(dir,lifeTrip){
+  commute.active=true;commute.dir=dir;commute.waiting=false;
+  commute.lifeTrip=!!lifeTrip;
   commute.dist=dir>0?0:commute.total;
   capoInCar=true;
-  $("workBtn").disabled=true;$("freeBtn").disabled=true;$("trainBtn").disabled=true;
+  $("workBtn").disabled=!lifeTrip;
+  $("freeBtn").disabled=true;$("trainBtn").disabled=true;
   var p=carAtDistance(commute.dist);
   capoCar.position.set(p.x,0,p.z);capoCar.rotation.y=p.ang+(dir>0?0:Math.PI);
   refreshCards();
 }
 function finishCommute(){
-  var dir=commute.dir;
-  commute.active=false;capoInCar=false;
+  var dir=commute.dir,lifeTrip=commute.lifeTrip;
+  commute.active=false;
+  if(lifeTrip&&dir>0){
+    /* arrivato al cancello: aspetta un attimo e torna a casa, senza ufficio */
+    commute.waiting=true;
+    $("workBtn").disabled=false;
+    commute.waitTimer=setTimeout(function(){
+      commute.waitTimer=null;commute.waiting=false;
+      if(capoInCar)startCommute(-1,true);
+    },4500);
+    refreshCards();return;
+  }
+  commute.lifeTrip=false;commute.waiting=false;capoInCar=false;
   $("workBtn").disabled=false;$("freeBtn").disabled=false;$("trainBtn").disabled=false;
   if(dir>0){
     carAtHome=false;
@@ -1570,11 +1832,20 @@ function finishCommute(){
     carAtHome=true;
     var capo=agentById("capo");
     capo.group.position.set(CAR_ROUTE[0][0]-0.75,0,CAR_ROUTE[0][1]+0.2);
+    if(lifeTrip&&capo.life&&capo.life.act.id==="macchina"){
+      capo.life.drove=true;capo.life.phase="do";capo.route=[];
+      capo.life.spot={pos:[0.68,-2.72],face:1.35,place:"accanto alla macchina",placeShort:"Macchina"};
+      capo.life.boredom=capo.life.threshold*0.55;
+    }else if(capo.life&&capo.status!=="stopped"){
+      buildRoute(capo);
+      if(capo.life.phase!=="do"||capo.life.act.id==="passeggiata")capo.life.phase="walk";
+    }
   }
   refreshAll();saveSaved();
 }
 function cancelCommute(){
-  commute.active=false;capoInCar=false;
+  if(commute.waitTimer){clearTimeout(commute.waitTimer);commute.waitTimer=null;}
+  commute.active=false;commute.waiting=false;commute.lifeTrip=false;capoInCar=false;
   $("workBtn").disabled=false;$("freeBtn").disabled=false;$("trainBtn").disabled=false;
   var d=commute.dir>0?commute.total:0;
   var p=carAtDistance(d);
@@ -1582,112 +1853,1186 @@ function cancelCommute(){
   capoCar.rotation.y=p.ang+(commute.dir>0?0:Math.PI);
   carAtHome=commute.dir<=0;
 }
-/* Ciclo di vita automatico e chiaro:
-   allenamento in villaggio -> lavoro in ufficio -> tempo libero in villaggio.
-   All'apertura parte sempre dall'allenamento in villaggio, mai seduti in ufficio.
-   Se navi dà un lavoro, il ciclo si ferma e vanno in ufficio finché finiscono. */
-var CYCLE_DUR={training:55000,work:40000,free:55000};
-var CYCLE_NEXT={training:"work",work:"free",free:"training"};
-var CYCLE_INFO={
-  training:{icon:"🧠",name:"Allenamento in villaggio",next:"Poi: lavoro in ufficio"},
-  work:{icon:"💼",name:"Lavoro in ufficio",next:"Poi: tempo libero in villaggio"},
-  free:{icon:"🏠",name:"Tempo libero in villaggio",next:"Poi: allenamento in villaggio"}
-};
-var cycle={phase:"training",paused:false,taskHold:false,
-  remaining:CYCLE_DUR.training,endsAt:0,timer:null};
-function cycleRemaining(){
-  if(cycle.paused||cycle.taskHold||!cycle.endsAt)return cycle.remaining;
-  return Math.max(0,cycle.endsAt-Date.now());
+/* ============ MONDO PICCOLO LORO: VITA AUTONOMA, NIENTE CICLO ============
+   Nessuna attività e nessuna durata è decisa da noi in anticipo.
+   Ogni agente ha bisogni (fame, energia, compagnia, divertimento, calma,
+   movimento, casa, cura di sé, famiglia), un carattere e relazioni.
+   Decide da solo guardando bisogni, ora, giorno della settimana, stagione,
+   clima e chi c'è vicino; resta finché è soddisfatto, poi si annoia,
+   gli viene un bisogno più forte o il clima cambia, e sceglie altro.
+   Confini fissi: restano sempre dentro il villaggio e non toccano mai
+   le cose personali di navi. In ufficio vanno solo quando li chiama lui:
+   pulsante Lavoriamo o un lavoro dato al Capo. */
+var VILLAGE_BOUNDS={x:4.95,zMin:-6.6,zMax:7.0};
+function clampVillage(pos){
+  pos.x=Math.max(-VILLAGE_BOUNDS.x,Math.min(VILLAGE_BOUNDS.x,pos.x));
+  pos.z=Math.max(VILLAGE_BOUNDS.zMin,Math.min(VILLAGE_BOUNDS.zMax,pos.z));
 }
-function updateCycleUI(){
-  var info=CYCLE_INFO[cycle.phase];
-  var secs=Math.ceil(cycleRemaining()/1000);
-  var stateTxt=cycle.taskHold?"Ciclo fermo: stanno finendo il lavoro che hai dato tu"
-    :cycle.paused?"Ciclo in pausa: restano qui finché tocchi Riprendi ciclo"
-    :info.next+" tra "+secs+" s";
-  $("cycleText").innerHTML=info.icon+" "+info.name+"<small>"+stateTxt+"</small>";
-  $("cycleLine").textContent="Ciclo automatico: 🧠 allenamento in villaggio → 💼 lavoro in ufficio → 🏠 tempo libero in villaggio. "+
-    (cycle.taskHold?"Adesso è fermo perché stanno finendo il tuo lavoro in ufficio."
-      :cycle.paused?"Adesso è in pausa: "+info.name.toLowerCase()+"."
-      :"Adesso: "+info.name.toLowerCase()+", "+info.next.toLowerCase()+" tra "+secs+" s.");
-  var label=cycle.paused?"▶ Riprendi ciclo":"⏸ Pausa ciclo";
+var nowDate=new Date();
+var lifeState={minutes:8*60+10,day:1,paused:false,workHold:false,
+  lastTick:Date.now(),pausedAt:0,speed:1,
+  date:{y:nowDate.getFullYear(),m:nowDate.getMonth(),d:nowDate.getDate()},
+  weather:"pioggia",temp:5,frontLeft:75,season:"inverno"};
+function seasonOfMonth(m){
+  if(m===11||m<=1)return "inverno";
+  if(m<=4)return "primavera";
+  if(m<=7)return "estate";
+  return "autunno";
+}
+lifeState.season=seasonOfMonth(lifeState.date.m);
+var WEATHER={
+  sole:{label:"Sole",icon:"☀️"},
+  nuvoloso:{label:"Nuvoloso",icon:"☁️"},
+  pioggia:{label:"Pioggia",icon:"🌧️"},
+  temporale:{label:"Temporale",icon:"⛈️"},
+  neve:{label:"Neve",icon:"❄️"},
+  freddo:{label:"Freddo e sereno",icon:"🥶"},
+  caldo:{label:"Caldo",icon:"🥵"},
+  vento:{label:"Vento",icon:"🍃"}
+};
+function initialWeatherFor(season){
+  if(season==="inverno")return {weather:"pioggia",temp:4};
+  if(season==="primavera")return {weather:"nuvoloso",temp:16};
+  if(season==="estate")return {weather:"caldo",temp:29};
+  return {weather:"pioggia",temp:13};
+}
+(function(){
+  var iw=initialWeatherFor(lifeState.season);
+  lifeState.weather=iw.weather;lifeState.temp=iw.temp;
+})();
+function isRain(){return lifeState.weather==="pioggia"||lifeState.weather==="temporale";}
+function isSnow(){return lifeState.weather==="neve";}
+function isCold(){return lifeState.temp<=8||isSnow();}
+function isHot(){return lifeState.temp>=26||lifeState.weather==="caldo";}
+function weekdayIdx(){
+  return new Date(Date.UTC(lifeState.date.y,lifeState.date.m,lifeState.date.d)).getUTCDay();
+}
+function isWeekend(){var w=weekdayIdx();return w===0||w===6;}
+var WEEKDAYS=["Domenica","Lunedì","Martedì","Mercoledì","Giovedì","Venerdì","Sabato"];
+var MONTHS=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio",
+  "agosto","settembre","ottobre","novembre","dicembre"];
+function dateText(){
+  return WEEKDAYS[weekdayIdx()]+" "+lifeState.date.d+" "+MONTHS[lifeState.date.m]+" "+lifeState.date.y;
+}
+function dateShort(){
+  return WEEKDAYS[weekdayIdx()].slice(0,3)+" "+lifeState.date.d+" "+MONTHS[lifeState.date.m].slice(0,3);
+}
+function daysToWeekend(){
+  var w=weekdayIdx();
+  if(w===0||w===6)return 0;
+  return 6-w;
+}
+function pronoun(a){return a.gender==="f"?"lei":"lui";}
+function weatherBehaviorText(){
+  if(isRain())return "Con la pioggia: cappotti, ombrelli fuori e più vita al coperto (casa, cucina, mercato, caffè).";
+  if(isSnow())return "Con la neve: cuffie, sciarpe e cappotti; qualcuno gioca con la neve, altri stanno al caldo.";
+  if(isCold())return "Fa freddo: cappotti e sciarpe, bevande calde e posti riparati.";
+  if(isHot())return "Fa caldo: vestiti leggeri, cappelli e occhiali da sole, ombra e gelato; movimento la mattina e la sera.";
+  if(lifeState.weather==="vento")return "C'è vento: sciarpe leggere e passeggiate brevi, più tempo in piazza e a casa.";
+  if(lifeState.weather==="nuvoloso")return "Cielo nuvoloso: giacche leggere e vita normale nel villaggio.";
+  return "Bel tempo: vestiti normali e tanta vita fuori, in piazza e sul prato.";
+}
+var NEED_LABEL={fame:"ha fame",energia:"è stanco",sociale:"vuole compagnia",
+  divertimento:"vuole divertirsi",calma:"vuole calma",movimento:"vuole muoversi",
+  casa:"vuole stare a casa",cura:"vuole curarsi",famiglia:"vuole la famiglia"};
+var TRAITS={
+  capo:{sociale:1.3,casa:1.2,movimento:1.1,calma:0.8,cura:0.7,famiglia:1.2},
+  cercatore:{calma:1.5,cura:1.2,sociale:0.8,divertimento:0.8,movimento:0.9},
+  costruttore:{divertimento:1.5,movimento:1.3,sociale:1.2,calma:0.6,cura:0.8,famiglia:1.2},
+  controllore:{movimento:1.3,casa:1.2,calma:1.1,sociale:0.9,cura:1.1,famiglia:1.0},
+  memoria:{casa:1.3,famiglia:1.4,sociale:1.2,cura:1.2,calma:1.0,divertimento:0.9}
+};
+function freshNeeds(a){
+  var r=function(base,spread){return Math.max(5,Math.min(95,base+(Math.random()-0.5)*spread));};
+  return {fame:r(62,36),energia:r(42,36),sociale:r(52,40),divertimento:r(48,40),
+    calma:r(40,36),movimento:r(46,40),casa:r(38,34),cura:r(42,38),famiglia:r(36,34)};
+}
+agents.forEach(function(a){
+  a.needs=freshNeeds(a);
+  a.recent=[];
+  a.nextThink=Date.now()+1200+Math.random()*3000;
+  a.mood="tranquillo";
+});
+var relations={};
+function pairKey(x,y){return [x,y].sort().join("|");}
+function relation(x,y){
+  var k=pairKey(x,y);
+  if(!relations[k])relations[k]={affection:22+Math.random()*14,stage:"conoscenti",
+    sinceDay:lifeState.day,together:0,children:0};
+  return relations[k];
+}
+function partnerOf(a){
+  var best=null;
+  agents.forEach(function(o){
+    if(o===a)return;
+    var r=relation(a.id,o.id);
+    if(r.stage==="fidanzati"||r.stage==="sposati")best={agent:o,rel:r};
+  });
+  return best;
+}
+function crushOf(a){
+  var best=null;
+  agents.forEach(function(o){
+    if(o===a)return;
+    var r=relation(a.id,o.id);
+    if(r.stage==="si piacciono"&&(!best||r.affection>best.rel.affection))
+      best={agent:o,rel:r};
+  });
+  return best;
+}
+function seedRelations(){
+  relations={};
+  agents.forEach(function(a){agents.forEach(function(o){
+    if(a.id<o.id)relation(a.id,o.id);
+  });});
+  var cm=relation("costruttore","memoria");
+  cm.affection=74;cm.stage="fidanzati";cm.sinceDay=lifeState.day-6;
+  var cc=relation("capo","controllore");
+  cc.affection=58;cc.stage="si piacciono";cc.sinceDay=lifeState.day-3;
+  relation("capo","cercatore").affection=46;
+  relation("capo","cercatore").stage="amici";
+  relation("cercatore","memoria").affection=44;
+  relation("cercatore","memoria").stage="amici";
+  relation("cercatore","controllore").affection=40;
+  relation("cercatore","controllore").stage="amici";
+}
+seedRelations();
+var children=[];
+var CHILD_NAMES_F=["Mia","Sofia","Luna","Emma","Giulia","Aurora"];
+var CHILD_NAMES_M=["Leo","Luca","Noah","Elia","Matteo","Lorenzo"];
+function childAgeText(c){
+  var days=Math.max(0,lifeState.day-c.bornDay);
+  if(days<2)return "neonato";
+  if(days<14)return "piccolo";
+  if(days<60)return "bambino";
+  return "ragazzo";
+}
+function familySummary(){
+  var parts=[],seen={};
+  agents.forEach(function(a){
+    var p=partnerOf(a)||crushOf(a);
+    if(p&&!seen[pairKey(a.id,p.agent.id)]){
+      seen[pairKey(a.id,p.agent.id)]=true;
+      parts.push(a.name+" + "+p.agent.name+": "+p.rel.stage);
+    }
+  });
+  var singles=agents.filter(function(a){return !partnerOf(a)&&!crushOf(a);})
+    .map(function(a){return a.name;});
+  if(singles.length)parts.push(singles.join(", ")+": single, amici nel villaggio");
+  if(children.length)parts.push("Bambini: "+children.map(function(c){
+    return c.name+" ("+childAgeText(c)+", di "+c.parents.map(function(id){
+      return agentById(id).name;}).join(" e ")+")";
+  }).join(" · "));
+  else parts.push("Bambini: non ancora, la famiglia cresce col tempo");
+  return "💞 "+parts.join(" · ");
+}
+function createChild(mother,father,saved){
+  var gender=saved?saved.gender:(Math.random()<0.5?"f":"m");
+  var used=children.map(function(c){return c.name;});
+  var pool=(gender==="f"?CHILD_NAMES_F:CHILD_NAMES_M).filter(function(n){
+    return used.indexOf(n)<0;});
+  var name=saved?saved.name:(pool[0]||(gender==="f"?"Mia":"Leo"));
+  var child={
+    id:"child-"+Date.now()+"-"+children.length,name:name,gender:gender,
+    shirt:gender==="f"?0xe87ab0:0x3aa6a0,coat:gender==="f"?0x9c4a72:0x1f6f6a,
+    light:gender==="f"?0xf6c6da:0x9fd8d2,
+    skin:mother.skin,hair:father.hair,scale:0.5,
+    parents:[mother.id,father.id],bornDay:saved?saved.bornDay:lifeState.day,
+    playPhase:Math.random()*10
+  };
+  character(child);
+  child.group.position.set(mother.group.position.x+0.55,0,mother.group.position.z+0.35);
+  clampVillage(child.group.position);
+  var tag=document.createElement("div");
+  tag.className="childTag";tag.textContent=name+(gender==="f"?" 👧":" 👦");
+  labelsEl.appendChild(tag);child.tag=tag;
+  children.push(child);
+  applyClothingTo(child);
+  return child;
+}
+var ACTS=[
+ {id:"sveglia",label:"Sveglia e stretching a casa",short:"Sveglia",icon:"🌅",pose:"stretch",cap:1,outdoor:true,
+  needs:{energia:0.7,movimento:0.5,calma:0.3},
+  desc:"Si è svegliato davanti a casa: stretching, aria fresca e guarda il villaggio."},
+ {id:"colazione",label:"Colazione al tavolo",short:"Colazione",icon:"☕",pose:"eat",cap:3,social:true,covered:true,
+  needs:{fame:1,sociale:0.4,energia:0.3},
+  desc:"Fa colazione seduto al tavolo sotto la tettoia, con tazza e piatto."},
+ {id:"spesa",label:"Spesa al mercato",short:"Spesa",icon:"🧺",pose:"shop",cap:1,covered:true,
+  needs:{casa:0.6,fame:0.3,movimento:0.3},
+  desc:"Fa la spesa al mercato con la cesta: sceglie frutta e verdura alla bottega."},
+ {id:"vestiti",label:"Vestiti nuovi al mercato",short:"Vestiti",icon:"👗",pose:"shop",cap:1,covered:true,
+  needs:{cura:0.9,divertimento:0.4},
+  desc:"Guarda i vestiti al mercato e ne prova uno nuovo, secondo la stagione."},
+ {id:"cucina",label:"Cucina per tutti",short:"Cucina",icon:"🍳",pose:"cook",cap:1,covered:true,
+  needs:{fame:0.5,casa:0.7,famiglia:0.4,sociale:0.3},
+  desc:"Cucina alla pentola sul fuoco sotto la tettoia e mescola: il vapore sale."},
+ {id:"mangiare",label:"Mangia insieme agli altri",short:"A tavola",icon:"🍽️",pose:"eat",cap:3,social:true,covered:true,
+  needs:{fame:1,sociale:0.7,famiglia:0.4},
+  desc:"È a tavola con gli altri: mangia, parla e ride."},
+ {id:"caffe",label:"Caffè al tavolino",short:"Caffè",icon:"☕",pose:"coffee",cap:1,covered:true,
+  needs:{calma:0.7,energia:0.4,sociale:0.3},
+  desc:"Si prende un caffè tranquillo al tavolino, guardando la piazza."},
+ {id:"libro",label:"Libro e allenamento mentale",short:"Libro",icon:"📖",pose:"read",cap:1,
+  needs:{calma:0.9,divertimento:0.4},
+  desc:"Legge un libro e si allena mentalmente: così poi lavora meglio."},
+ {id:"ballo",label:"Ballo con la musica",short:"Ballo",icon:"🎵",pose:"dance",cap:3,social:true,covered:true,
+  needs:{divertimento:1,movimento:0.7,sociale:0.6},
+  desc:"Balla sulla pista coperta con la musica e la palla da discoteca che gira."},
+ {id:"palla",label:"Gioco con la palla",short:"Palla",icon:"⚽",pose:"ball",cap:3,social:true,outdoor:true,
+  needs:{divertimento:0.9,movimento:0.9,sociale:0.5},
+  desc:"Gioca con la palla sul prato, calci e risate."},
+ {id:"passeggiata",label:"Passeggiata intorno alla piazza",short:"Girata",icon:"🚶",pose:"walk",cap:1,outdoor:true,
+  needs:{movimento:0.9,calma:0.5,divertimento:0.3},
+  desc:"Fa una passeggiata intorno alla piazzetta e alla fontana, col clima di oggi."},
+ {id:"visita",label:"Visita a un vicino",short:"Visita",icon:"👋",pose:"talk",cap:1,outdoor:true,
+  needs:{sociale:1,divertimento:0.4},
+  desc:"È andato a trovare un vicino del villaggio: due chiacchiere e un saluto."},
+ {id:"chiacchiere",label:"Chiacchiere in piazza",short:"Chiacchiere",icon:"💬",pose:"talk",cap:3,social:true,outdoor:true,
+  needs:{sociale:1,divertimento:0.4},
+  desc:"Chiacchiera in piazza vicino alla fontana, come i veri vicini di casa."},
+ {id:"pulizie",label:"Pulizie davanti a casa",short:"Pulizie",icon:"🧹",pose:"clean",cap:1,outdoor:true,
+  needs:{casa:1,movimento:0.4},
+  desc:"Pulisce davanti a casa sua con la scopa: casa in ordine, testa in ordine."},
+ {id:"casa",label:"Stare a casa tranquillo",short:"Casa",icon:"🏠",pose:"rest",cap:1,covered:true,
+  needs:{casa:0.9,calma:0.8,energia:0.5},
+  desc:"Sta a casa sua, sul portico: riposo, calma e le sue cose."},
+ {id:"riposo",label:"Riposo sul divano",short:"Riposo",icon:"🛋️",pose:"rest",cap:1,
+  needs:{energia:1,calma:0.7},
+  desc:"Si riposa seduto, senza fretta: anche il riposo fa parte della vita vera."},
+ {id:"esercizi",label:"Allenamento fisico",short:"Esercizi",icon:"🏃",pose:"exercise",cap:1,outdoor:true,
+  needs:{movimento:1,energia:0.4,divertimento:0.3},
+  desc:"Si allena in movimento, ognuno con il suo esercizio e i vestiti giusti per il clima."},
+ {id:"hobby",label:"Il suo hobby",short:"Hobby",icon:"🎨",pose:"hobby",cap:1,
+  needs:{divertimento:0.9,calma:0.5},
+  desc:"Fa il suo hobby preferito, quello del suo carattere."},
+ {id:"cura",label:"Capelli, trucco e cura di sé",short:"Cura",icon:"💇",pose:"beauty",cap:1,covered:true,
+  needs:{cura:1,calma:0.4,divertimento:0.3},
+  desc:"Si cura allo specchio: capelli, trucco e un po' di tempo per sé."},
+ {id:"ombra",label:"Ombra e gelato",short:"Gelato",icon:"🍦",pose:"gelato",cap:2,social:true,covered:true,
+  needs:{calma:0.7,fame:0.4,divertimento:0.5},
+  desc:"Sta all'ombra col gelato: col caldo si rallenta, come facciamo noi."},
+ {id:"neve",label:"Gioco con la neve",short:"Neve",icon:"⛄",pose:"snow",cap:3,social:true,outdoor:true,
+  needs:{divertimento:1,movimento:0.6,sociale:0.5},
+  desc:"Gioca con la neve in piazza, vicino al pupazzo di neve."},
+ {id:"appuntamento",label:"Tempo con la sua persona",short:"Insieme",icon:"💞",pose:"talk",cap:2,social:true,partner:true,
+  needs:{sociale:0.8,famiglia:0.9,divertimento:0.5},
+  desc:"Passa tempo con la sua persona: chiacchiere, risate e affetto."},
+ {id:"famiglia",label:"Tempo in famiglia",short:"Famiglia",icon:"👨‍👩‍👧",pose:"talk",cap:2,social:true,partner:true,covered:true,
+  needs:{famiglia:1,sociale:0.5,calma:0.4},
+  desc:"Tempo in famiglia nel villaggio: casa, tavolo e i suoi cari vicino."},
+ {id:"macchina",label:"Giro in macchina nel villaggio",short:"Macchina",icon:"🚗",pose:"car",cap:1,only:"capo",outdoor:true,
+  needs:{divertimento:0.6,casa:0.3},
+  desc:"Controlla la macchina, fa un giro fino al cancello e torna a casa. Non esce dal villaggio."}
+];
+var HOBBY={
+ capo:{label:"Giardinaggio davanti a casa",short:"Giardino",icon:"🌱",pose:"garden",
+  desc:"Annaffia i fiori davanti a casa sua: il Capo cura il suo giardino."},
+ cercatore:{label:"Fotografie del villaggio",short:"Foto",icon:"📷",pose:"photo",
+  desc:"Fa fotografie al villaggio con la sua macchina fotografica: cerca la luce giusta."},
+ costruttore:{label:"Chitarra sulla pista",short:"Chitarra",icon:"🎸",pose:"guitar",
+  desc:"Suona la chitarra vicino alla pista: costruisce anche la musica."},
+ controllore:{label:"Scacchi sulla panchina",short:"Scacchi",icon:"♟️",pose:"chess",
+  desc:"Gioca a scacchi sulla panchina: controlla ogni mossa, come nel lavoro."},
+ memoria:{label:"Diario nella zona relax",short:"Diario",icon:"📓",pose:"write",
+  desc:"Scrive il diario nella zona relax: Memoria salva i ricordi della giornata."}
+};
+var EXERCISE_LABEL={capo:"Salti e stretching",cercatore:"Allenamento mentale con il libro",
+ costruttore:"Ballo fitness con la musica",controllore:"Corsa e camminata veloce",
+ memoria:"Squat vicino al mercato"};
+var EXERCISE_SHORT={capo:"Salti",cercatore:"Libro",costruttore:"Ballo",
+ controllore:"Corsa",memoria:"Squat"};
+function actById(id){return ACTS.filter(function(a){return a.id===id;})[0];}
+function actLabel(a,act){
+  if(!act)return "Vita nel villaggio";
+  if(act.id==="hobby")return HOBBY[a.id].label;
+  if(act.id==="esercizi")return EXERCISE_LABEL[a.id]||act.label;
+  if(act.id==="cura"&&a.gender==="m")return "Barba, capelli e cura di sé";
+  if(act.id==="caffe"&&a.id==="cercatore")return "Caffè e libro al tavolino";
+  return act.label;
+}
+function actShort(a,act){
+  if(!act)return "Vita";
+  if(act.id==="hobby")return HOBBY[a.id].short;
+  if(act.id==="esercizi")return EXERCISE_SHORT[a.id]||act.short;
+  return act.short;
+}
+function actIcon(a,act){
+  if(!act)return "🏠";
+  if(act.id==="hobby")return HOBBY[a.id].icon;
+  if(act.id==="cura"&&a.gender==="m")return "💈";
+  return act.icon;
+}
+function actDesc(a,act){
+  if(!act)return a.relaxText;
+  if(act.id==="hobby")return HOBBY[a.id].desc;
+  var d=act.desc;
+  if(a.gender==="f")d=d.replace("Si è svegliato","Si è svegliata")
+    .replace("seduto","seduta").replace("tranquillo","tranquilla")
+    .replace("andato","andata");
+  return d;
+}
+function clockText(extraMin){
+  var m=((lifeState.minutes+(extraMin||0))%1440+1440)%1440;
+  var hh=Math.floor(m/60),mm=Math.floor(m%60);
+  return (hh<10?"0":"")+hh+":"+(mm<10?"0":"")+mm;
+}
+function dayPhaseName(){
+  var h=lifeState.minutes/60;
+  if(h<8)return "Alba";if(h<12)return "Mattina";if(h<14)return "Pranzo";
+  if(h<18)return "Pomeriggio";if(h<21)return "Sera";return "Notte";
+}
+function homeFront(a,dist,sideOff){
+  var dx=Math.sin(a.rot),dz=Math.cos(a.rot);
+  return [a.house[0]+dx*dist+dz*(sideOff||0),a.house[1]+dz*dist-dx*(sideOff||0)];
+}
+function spotFor(a,act){
+  var idx=agents.indexOf(a);
+  var same=agents.filter(function(o){
+    return o!==a&&o.life&&o.life.act.id===act.id;}).length;
+  var off=[[-0.5,0],[0.5,0.1],[-0.3,0.55],[0.35,0.55],[0,-0.55]][idx%5];
+  switch(act.id){
+    case "sveglia":
+      return {pos:homeFront(a,1.6,0),face:a.rot,place:"davanti a casa sua",placeShort:"Casa"};
+    case "casa":
+      return {pos:homeFront(a,1.35,0.35),face:a.rot,sit:false,covered:true,
+        place:"a casa sua",placeShort:"Casa"};
+    case "pulizie":
+      return {pos:homeFront(a,2.1,0.45),face:a.rot+2.6,place:"davanti a casa sua",placeShort:"Casa"};
+    case "colazione":case "mangiare":{
+      var seats=[
+        {pos:[-1.88,5.7],face:0.1,sit:true},
+        {pos:[-1.52,6.92],face:Math.PI-0.1,sit:true},
+        {pos:[-2.62,6.32],face:Math.PI/2,sit:false}];
+      var st=seats[same%seats.length];
+      return {pos:st.pos,face:st.face,sit:st.sit,covered:true,place:"al tavolo della cucina",placeShort:"Tavolo"};
+    }
+    case "cucina":
+      return {pos:[-1.1,5.5],face:-2.5,covered:true,place:"alla cucina all'aperto",placeShort:"Cucina"};
+    case "spesa":case "vestiti":{
+      var sp=[[-2.85,1.68],[-2.42,1.22]][same%2];
+      return {pos:sp,face:Math.atan2(-3.6-sp[0],0.35-sp[1]),covered:true,
+        place:"al mercato",placeShort:"Mercato"};
+    }
+    case "caffe":case "ombra":{
+      var cf=[[3.65,1.28,Math.PI],[2.88,0.4,Math.PI/2],[4.42,0.4,-Math.PI/2],[3.65,-0.48,0]][same%4];
+      return {pos:[cf[0],cf[1]],face:cf[2],covered:true,
+        place:act.id==="ombra"?"all'ombra al tavolino":"al tavolino del caffè",
+        placeShort:act.id==="ombra"?"Ombra":"Caffè"};
+    }
+    case "libro":{
+      var bk={capo:{pos:[-1.68,-2.1],face:0.15,sit:true},
+        cercatore:{pos:[3.65,1.28],face:Math.PI,sit:false},
+        costruttore:{pos:homeFront(a,1.85,0.3),face:a.rot,sit:false},
+        controllore:{pos:[-1.02,-2.1],face:0.15,sit:true},
+        memoria:{pos:[-2.2,5.28],face:0.5,sit:true}}[a.id];
+      return {pos:bk.pos,face:bk.face,sit:bk.sit,covered:isRain()||isSnow(),
+        place:"a leggere tranquillo",placeShort:"Libro"};
+    }
+    case "ballo":{
+      var bl=[[3.35,5.55],[2.92,5.22],[3.78,5.22],[3.35,6.05]][same%4];
+      return {pos:bl,face:0.25,covered:true,place:"sulla pista da ballo",placeShort:"Pista"};
+    }
+    case "palla":{
+      var pl=[[4.02,6.02],[4.68,6.48],[3.82,6.58]][same%3];
+      return {pos:pl,face:Math.atan2(4.4-pl[0],6.4-pl[1]),
+        place:"sul prato con la palla",placeShort:"Prato"};
+    }
+    case "passeggiata":{
+      var ang=idx*1.25+lifeState.day;
+      return {pos:[-0.2+Math.cos(ang)*1.22,0.45+Math.sin(ang)*1.45],
+        face:0,place:"intorno alla piazza",placeShort:"Piazza"};
+    }
+    case "visita":{
+      var nb=[
+        {pos:[-3.8,1.5],face:-1.15,place:"a casa di Nonna Rosa",placeShort:"Rosa"},
+        {pos:[-2.42,5.72],face:-0.7,place:"da Beppe nella zona relax",placeShort:"Beppe"},
+        {pos:[3.72,4.62],face:0.75,place:"da Sara vicino alla pista",placeShort:"Sara"},
+        {pos:[0.42,1.15],face:-0.6,place:"da Luca in piazza",placeShort:"Luca"}];
+      return nb[(idx+lifeState.day+Math.floor(lifeState.minutes/180))%4];
+    }
+    case "chiacchiere":{
+      var ca=(same*2.1+idx*0.7)%(Math.PI*2);
+      var cp=[-0.2+Math.cos(ca)*1.5,0.45+Math.sin(ca)*1.72];
+      return {pos:cp,face:Math.atan2(-0.2-cp[0],0.45-cp[1]),
+        place:"in piazza alla fontana",placeShort:"Piazza"};
+    }
+    case "riposo":{
+      var rp=[
+        {pos:[-4.3,4.82],face:1.15,sit:true,place:"sul divano della zona relax",placeShort:"Divano"},
+        {pos:[-1.62,-2.1],face:0.15,sit:true,place:"sulla panchina",placeShort:"Panchina"},
+        {pos:[-3.62,5.66],face:0.72,sit:true,place:"sull'amaca",placeShort:"Amaca"},
+        {pos:[-2.6,5.72],face:0.35,sit:true,place:"sui cuscini del relax",placeShort:"Relax"}];
+      var chosen=rp[(same+idx)%rp.length];
+      if((isRain()||isSnow())&&chosen.placeShort!=="Divano")
+        return {pos:homeFront(a,1.35,0.35),face:a.rot,covered:true,
+          place:"a casa sua a riposare",placeShort:"Casa"};
+      return chosen;
+    }
+    case "esercizi":
+      if(isRain()||lifeState.weather==="temporale")
+        return {pos:homeFront(a,1.7,0),face:a.rot,covered:true,
+          place:"sul portico di casa ad allenarsi",placeShort:"Casa"};
+      return {pos:a.train.slice(),face:a.trainFace||0,
+        place:"al suo posto di allenamento",placeShort:"Allenamento"};
+    case "hobby":{
+      var hb={capo:{pos:homeFront(a,1.95,-0.75),face:a.rot+2.8,place:"ai fiori davanti a casa",placeShort:"Giardino"},
+        cercatore:{pos:[0.95,-1.25],face:-2.2,place:"in piazza a fotografare",placeShort:"Piazza"},
+        costruttore:{pos:[2.72,6.18],face:0.5,covered:true,place:"vicino alla pista",placeShort:"Pista"},
+        controllore:{pos:[-1.08,-2.1],face:0.15,sit:true,place:"sulla panchina",placeShort:"Panchina"},
+        memoria:{pos:[-2.2,5.28],face:0.5,sit:true,place:"nella zona relax",placeShort:"Relax"}}[a.id];
+      return hb;
+    }
+    case "cura":
+      return {pos:[-3.05,4.95],face:-0.75,covered:true,
+        place:"allo specchio della zona relax",placeShort:"Specchio"};
+    case "neve":{
+      var nv=[[0.55,1.55],[1.65,2.35],[0.7,2.5]][same%3];
+      return {pos:nv,face:Math.atan2(1.15-nv[0],1.85-nv[1]),
+        place:"in piazza con la neve",placeShort:"Neve"};
+    }
+    case "appuntamento":{
+      var ap=isRain()||isCold()
+        ?[[3.65,1.28,Math.PI],[2.88,0.4,Math.PI/2]]
+        :[[-0.95,1.55,0.6],[0.55,1.55,-0.6]];
+      var chosenAp=ap[same%ap.length];
+      return {pos:[chosenAp[0],chosenAp[1]],face:chosenAp[2],covered:isRain()||isCold(),
+        place:isRain()||isCold()?"al tavolino del caffè insieme":"in piazza insieme",
+        placeShort:"Insieme"};
+    }
+    case "famiglia":{
+      var fm=[[-1.88,5.7],[-1.52,6.92],[-2.62,6.32]];
+      var chosenFm=fm[same%fm.length];
+      return {pos:chosenFm,face:0.2,sit:true,covered:true,
+        place:"al tavolo in famiglia",placeShort:"Famiglia"};
+    }
+    case "macchina":
+      return {pos:[0.68,-2.72],face:1.35,place:"accanto alla sua macchina",placeShort:"Macchina"};
+    default:
+      return {pos:[a.relax[0]+off[0],a.relax[1]+off[1]],face:a.relaxFace||0,
+        place:"nel villaggio",placeShort:"Villaggio"};
+  }
+}
+function buildRoute(a){
+  if(!a.life){a.route=[];return;}
+  if(a.life.act.id==="passeggiata"){
+    var pts=[],start=Math.atan2(a.group.position.z-0.45,a.group.position.x+0.2);
+    for(var i=1;i<=8;i++){
+      var ang=start+i*(Math.PI*2/8);
+      pts.push([-0.2+Math.cos(ang)*1.22,0.45+Math.sin(ang)*1.45]);
+    }
+    a.route=pts;return;
+  }
+  var spot=a.life.spot.pos;
+  var cur=[a.group.position.x,a.group.position.z];
+  var dist=Math.hypot(spot[0]-cur[0],spot[1]-cur[1]);
+  var pts=[];
+  var cross=(cur[0]<-0.7&&spot[0]>0.3)||(cur[0]>0.3&&spot[0]<-0.7)||dist>3.6;
+  if(cross&&dist>1.2){
+    pts.push([-0.2,Math.max(-3.2,Math.min(6.4,cur[1]))]);
+    pts.push([-0.2,spot[1]]);
+  }
+  pts.push(spot.slice());
+  var clean=[];
+  pts.forEach(function(p){
+    p=[Math.max(-VILLAGE_BOUNDS.x,Math.min(VILLAGE_BOUNDS.x,p[0])),
+       Math.max(VILLAGE_BOUNDS.zMin,Math.min(VILLAGE_BOUNDS.zMax,p[1]))];
+    var last=clean.length?clean[clean.length-1]:cur;
+    if(Math.hypot(p[0]-last[0],p[1]-last[1])>0.28)clean.push(p);
+  });
+  a.route=clean.length?clean:[spot.slice()];
+}
+function topNeed(a){
+  var best="calma",bestVal=-1;
+  Object.keys(a.needs).forEach(function(k){
+    var v=a.needs[k]*((TRAITS[a.id]||{})[k]||1);
+    if(v>bestVal){bestVal=v;best=k;}
+  });
+  return best;
+}
+function reasonText(a){
+  if(!a.life)return "";
+  var act=a.life.act,best=null,bestVal=-1;
+  Object.keys(act.needs||{}).forEach(function(k){
+    var v=(a.needs[k]||0)*act.needs[k];
+    if(v>bestVal){bestVal=v;best=k;}
+  });
+  if(a.life.with)return "con "+a.life.with;
+  if(best&&a.needs[best]>42)return NEED_LABEL[best];
+  return a.mood||"tranquillo";
+}
+function assignActivity(a,actId,opts){
+  opts=opts||{};
+  var act=actById(actId);if(!act)return;
+  if(a.life&&a.life.act.id!==actId){
+    a.recent.unshift(a.life.act.id);a.recent=a.recent.slice(0,4);
+  }
+  a.life={act:act,spot:spotFor(a,act),phase:"walk",
+    startedAt:Date.now(),with:opts.with||null,drove:false,
+    boredom:0,threshold:(0.75+Math.random()*0.65)*(a.patience||1),
+    reason:opts.reason||null};
+  a.nextThink=Date.now()+2500+Math.random()*3500;
+  if(opts.arrived||reduced){
+    a.group.position.set(a.life.spot.pos[0],0,a.life.spot.pos[1]);
+    clampVillage(a.group.position);
+    a.faceY=a.life.spot.face;a.route=[];
+    a.life.phase="do";
+    if(act.id==="passeggiata"&&!reduced)buildRoute(a);
+  }else{
+    buildRoute(a);
+    if(act.id==="passeggiata")a.life.phase="do";
+  }
+  if(act.id==="vestiti"&&Math.random()<0.75)changeOutfit(a);
+  if(act.id==="cura"&&Math.random()<0.7)changeHairStyle(a);
+  if(!opts.noInvite)maybeInvite(a,act);
+  refreshCards();updateLifeUI();
+}
+var OUTFITS_F=[0xe87ab0,0x7a4fa3,0xd94f3d,0x2f6fd0,0x1e8a4f,0xf2b33d,0xff7a59];
+var OUTFITS_M=[0x1f6f8b,0x7a4fa3,0x2f6fd0,0x1e8a4f,0xd94f3d,0x33454f,0xb97a3f];
+function changeOutfit(a){
+  var pool=a.gender==="f"?OUTFITS_F:OUTFITS_M;
+  var color=pool[Math.floor(Math.random()*pool.length)];
+  a.outfitColor=color;
+  if(a.torsoMat&&!isHot())a.torsoMat.color.set(color);
+  if(a.skirtMat)a.skirtMat.color.set(color);
+  a.armMats.forEach(function(m){if(!isHot())m.color.set(color);});
+}
+function changeHairStyle(a){
+  if(a.hairBow)a.hairBow.material.color.set(
+    [0xe87ab0,0xf2b33d,0xd94f6f,0x7a4fa3,0xffffff][Math.floor(Math.random()*5)]);
+  if(a.lipMat&&a.gender==="f")a.lipMat.color.set(
+    [0xd94f6f,0xe87ab0,0xc0453e,0xb84a72][Math.floor(Math.random()*4)]);
+  if(a.bun)a.bun.visible=Math.random()<0.75;
+}
+function maybeInvite(a,act){
+  if(!act.social)return;
+  if(!act.partner&&a.needs.sociale<42&&!isWeekend())return;
+  var partner=partnerOf(a)||crushOf(a);
+  var candidates=[];
+  if(act.partner){
+    if(!partner)return;
+    candidates=[partner.agent];
+  }else{
+    candidates=agents.filter(function(o){
+      if(o===a||o.status==="stopped"||placeOf(o)!=="village"||!o.life)return false;
+      if(o.life.act.id===act.id)return false;
+      return true;
+    }).sort(function(x,y){
+      return relation(a.id,y.id).affection-relation(a.id,x.id).affection;
+    });
+  }
+  for(var i=0;i<candidates.length;i++){
+    var o=candidates[i];
+    var rel=relation(a.id,o.id);
+    var accept=0.07+rel.affection/280+(o.needs.sociale/360)+
+      (act.partner?0.38:0)+(isWeekend()?0.07:0);
+    if(o.needs.fame>88&&!act.needs.fame)accept-=0.35;
+    if(o.needs.energia>88&&act.id!=="riposo"&&act.id!=="casa")accept-=0.3;
+    if(Math.random()<accept){
+      a.life.with=o.name;
+      assignActivity(o,act.id,{with:a.name,noInvite:true});
+      return;
+    }
+  }
+}
+function hourWeight(actId,h){
+  var weekend=isWeekend();
+  switch(actId){
+    case "sveglia":return h<9?5:0.08;
+    case "colazione":return h>=7&&h<10.5?5.5:0.2;
+    case "spesa":return (h>=8&&h<12)||(h>=16&&h<19)?(weekend?4:3):0.7;
+    case "vestiti":return h>=10&&h<19?(weekend?3.2:1.8):0.3;
+    case "cucina":return (h>=11&&h<13)||(h>=18&&h<20.5)?4.6:h<10?1.6:0.7;
+    case "mangiare":return (h>=12&&h<14)||(h>=19&&h<21.5)?6:h<10?1:0.45;
+    case "caffe":return h<11||(h>=14&&h<17)?2.8:1.1;
+    case "libro":return 1.9;
+    case "ballo":return h>=15?(weekend?4.4:3.2):h<10?0.6:1.5;
+    case "palla":return h>=14&&h<20?(weekend?3.8:2.8):0.9;
+    case "passeggiata":return h<11||h>=17?2.7:1.6;
+    case "visita":return h>=10?(weekend?3.4:2.1):0.6;
+    case "chiacchiere":return weekend?3.2:2.4;
+    case "pulizie":return h<11?(weekend?2.2:3):0.9;
+    case "casa":return h>=20?5:h<9?2.2:1.4;
+    case "riposo":return h>=20?4.6:h>=14?2.5:1;
+    case "esercizi":return h<10||(h>=17&&h<20)?2.9:1.1;
+    case "hobby":return weekend?3.4:2.5;
+    case "cura":return h>=9&&h<20?(weekend?3:2):0.5;
+    case "ombra":return isHot()&&h>=11&&h<19?5:0.15;
+    case "neve":return isSnow()&&h>=9&&h<19?5:0.02;
+    case "appuntamento":return h>=16?(weekend?4.2:3):1.2;
+    case "famiglia":return weekend?3.8:h>=18?3:1.4;
+    case "macchina":return h>=8&&h<20?1:0.12;
+    default:return 1;
+  }
+}
+function weatherWeight(act){
+  var w=1;
+  if(isRain()){
+    if(act.id==="palla"||act.id==="pulizie")w=0.06;
+    else if(act.id==="passeggiata"||act.id==="visita"||act.id==="chiacchiere")w=0.38;
+    else if(act.id==="esercizi"||act.id==="hobby")w=0.55;
+    else if(act.covered)w=1.75;
+    if(lifeState.weather==="temporale"&&act.outdoor)w*=0.35;
+  }
+  if(isSnow()){
+    if(act.id==="neve")w=3.2;
+    else if(act.id==="palla"||act.id==="pulizie")w=0.12;
+    else if(act.covered||act.id==="casa"||act.id==="cucina")w=1.7;
+    else if(act.outdoor)w=0.55;
+  }
+  if(isCold()&&!isSnow()){
+    if(act.covered||act.id==="caffe"||act.id==="cucina"||act.id==="casa")w=1.55;
+    if(act.id==="palla"||act.id==="ombra")w=0.25;
+  }
+  if(isHot()){
+    if(act.id==="ombra")w=3.4;
+    if(act.id==="esercizi"||act.id==="palla"||act.id==="passeggiata"){
+      var h=lifeState.minutes/60;
+      w=(h<11||h>=18)?1.15:0.3;
+    }
+    if(act.id==="cucina")w=0.55;
+  }
+  if(lifeState.weather==="vento"&&act.outdoor)w*=0.7;
+  return w;
+}
+function activityScore(a,act){
+  if(act.only&&act.only!==a.id)return 0;
+  if(act.id==="neve"&&!isSnow())return 0;
+  if(act.id==="sveglia"&&lifeState.minutes/60>=9.5)return 0;
+  if(act.id==="colazione"&&lifeState.minutes/60>=11)return 0;
+  if(act.id==="ombra"&&!isHot())return 0;
+  if(act.partner&&!partnerOf(a)&&!crushOf(a))return 0;
+  if(act.id==="famiglia"&&!partnerOf(a)&&!children.length)return 0;
+  var same=agents.filter(function(o){
+    return o!==a&&o.life&&o.life.act.id===act.id;}).length;
+  if(same>=act.cap)return 0;
+  var needScore=0.25;
+  Object.keys(act.needs||{}).forEach(function(k){
+    needScore+=(a.needs[k]/100)*act.needs[k]*((TRAITS[a.id]||{})[k]||1)*2.2;
+  });
+  var score=needScore*hourWeight(act.id,lifeState.minutes/60)*weatherWeight(act);
+  if(a.recent.indexOf(act.id)===0)score*=0.08;
+  else if(a.recent.indexOf(act.id)===1)score*=0.3;
+  else if(a.recent.indexOf(act.id)>=2)score*=0.55;
+  if(a.life&&a.life.act.id===act.id)score*=0.05;
+  if(same>0)score*=act.social?0.13:0.05;
+  if(act.social){
+    var liked=agents.filter(function(o){
+      return o!==a&&placeOf(o)==="village"&&relation(a.id,o.id).affection>42;
+    }).length;
+    score*=1+liked*0.12+(a.needs.sociale/160);
+  }
+  if(act.partner)score*=1.5;
+  if(isWeekend()&&(act.social||act.id==="hobby"||act.id==="spesa"))score*=1.25;
+  return score*(0.65+Math.random()*0.8);
+}
+function chooseActivity(a,opts){
+  opts=opts||{};
+  var scored=ACTS.map(function(act){
+    return {act:act,score:activityScore(a,act)};
+  }).filter(function(x){return x.score>0;})
+    .sort(function(x,y){return y.score-x.score;});
+  if(!scored.length){assignActivity(a,"casa",opts);return;}
+  var top=scored.slice(0,3);
+  var total=top.reduce(function(s,x){return s+x.score;},0);
+  var r=Math.random()*total,chosen=top[0].act;
+  for(var i=0;i<top.length;i++){
+    r-=top[i].score;
+    if(r<=0){chosen=top[i].act;break;}
+  }
+  assignActivity(a,chosen.id,opts);
+}
+function initialLife(){
+  if(!state.world){
+    lifeState.minutes=8*60+10;lifeState.day=1;
+    lifeState.date={y:nowDate.getFullYear(),m:nowDate.getMonth(),d:nowDate.getDate()};
+    lifeState.season=seasonOfMonth(lifeState.date.m);
+    var iw=initialWeatherFor(lifeState.season);
+    lifeState.weather=iw.weather;lifeState.temp=iw.temp;lifeState.frontLeft=75;
+    seedRelations();
+  }
+  lifeState.paused=false;lifeState.workHold=false;lifeState.lastTick=Date.now();
+  applyWeatherVisuals();
+  agents.slice().sort(function(){return Math.random()-0.5;}).forEach(function(a){
+    chooseActivity(a,{arrived:true,noInvite:true});
+  });
+  refreshCards();updateLifeUI();
+}
+function freezeLife(){}
+function activityShortText(a){
+  if(capoInCar&&a.id==="capo")return "in macchina 🚗";
+  if(!a.life)return "nel villaggio";
+  if(a.life.phase==="walk")return "va "+a.life.spot.place+" 🚶";
+  return actLabel(a,a.life.act).toLowerCase()+" "+actIcon(a,a.life.act)+
+    (a.life.with?" con "+a.life.with:"");
+}
+function activityLine(a){
+  if(capoInCar&&a.id==="capo")
+    return commute.lifeTrip||commute.waiting?"🚗 Giro in macchina · Villaggio"
+      :commute.dir>0?"🚗 In macchina verso l'ufficio":"🚗 In macchina verso casa";
+  if(!a.life)return "🏠 Vita nel villaggio";
+  if(a.life.phase==="walk")
+    return "🚶 Va "+a.life.spot.place+" · "+actShort(a,a.life.act);
+  return actIcon(a,a.life.act)+" "+actLabel(a,a.life.act)+" · "+reasonText(a);
+}
+function lifeTagText(a){
+  if(capoInCar&&a.id==="capo")return a.name+" 🚗";
+  if(a.status==="working")return a.name;
+  if(a.status==="stopped")return a.name+" ⏸";
+  if(!a.life)return a.name;
+  if(a.life.phase==="walk")return a.name+" 🚶";
+  var partner=partnerOf(a);
+  if(partner&&a.life.with===partner.agent.name)return a.name+" 💞";
+  return a.name+" "+actIcon(a,a.life.act);
+}
+function currentLifeSummary(){
+  return "Adesso, "+dateShort()+" ore "+clockText()+", "+
+    WEATHER[lifeState.weather].label.toLowerCase()+" "+Math.round(lifeState.temp)+"°C: "+
+    agents.map(function(a){
+      return a.name+" "+activityShortText(a);}).join(" · ")+
+    ". Decidono loro: in ufficio solo quando li chiami tu.";
+}
+function updateLifeUI(){
+  var working=agents.every(function(a){return a.status==="working";});
+  var w=WEATHER[lifeState.weather];
+  var small=lifeState.workHold||working
+    ?"In ufficio perché li hai chiamati tu · fuori: "+w.label.toLowerCase()
+    :lifeState.paused?"Vita in pausa · Riprendi vita per continuare"
+    :lifeState.season+" · "+(isWeekend()?"fine settimana: più amici, famiglia e hobby"
+      :"weekend tra "+daysToWeekend()+(daysToWeekend()===1?" giorno":" giorni"));
+  $("cycleText").innerHTML=w.icon+" "+dateShort()+" · "+clockText()+" · "+
+    w.label+" "+Math.round(lifeState.temp)+"°C<small>"+small+"</small>";
+  $("cycleLine").textContent=
+    "Mondo piccolo loro, senza ciclo: bisogni, carattere, clima e relazioni decidono cosa fanno e per quanto. "+
+    "Giorni, settimane, mesi, stagioni e anni passano; nel fine settimana cambiano le attività. "+
+    "In ufficio vanno solo quando tocchi Lavoriamo o dai un lavoro al Capo.";
+  $("worldLine").textContent="🌦️ "+dateText()+" · "+lifeState.season+" · "+
+    w.label+" "+Math.round(lifeState.temp)+"°C. "+weatherBehaviorText()+
+    " Restano sempre dentro il villaggio e non toccano le tue cose personali, navi.";
+  $("familyLine").textContent=familySummary();
+  var label=lifeState.paused?"▶ Riprendi vita":"⏸ Pausa vita";
   $("cyclePauseBtn").textContent=label;
   $("cyclePauseBtn2").textContent=label;
-  var total=CYCLE_DUR[cycle.phase]||1;
-  var pct=cycle.taskHold?100:Math.max(0,Math.min(100,(1-cycleRemaining()/total)*100));
+  $("speedBtn").textContent=lifeState.speed>1?"⏩ Tempo loro: veloce":"⏩ Tempo loro: normale";
+  var pct=Math.max(0,Math.min(100,(lifeState.minutes-420)/(1380-420)*100));
   $("cycleFill").style.width=pct+"%";
+  if(view==="village"&&agents.some(function(a){return placeOf(a)==="village";}))
+    $("hint").textContent="Villaggio · "+clockText()+" "+w.icon+" "+Math.round(lifeState.temp)+"°C · Tocca un agente";
+  if(!commute.active&&!commute.waiting&&
+     agents.every(function(a){return placeOf(a)==="village";}))
+    $("statusLine").textContent=currentLifeSummary();
+  if(selected)refreshPanel();
 }
-function armCycle(){
-  if(cycle.timer){clearTimeout(cycle.timer);cycle.timer=null;}
-  if(!cycle.paused&&!cycle.taskHold){
-    cycle.endsAt=Date.now()+cycle.remaining;
-    cycle.timer=setTimeout(function(){
-      cycle.timer=null;
-      applyPhase(CYCLE_NEXT[cycle.phase],true);
-    },cycle.remaining);
+function toggleLifePause(){
+  lifeState.paused=!lifeState.paused;
+  lifeState.lastTick=Date.now();
+  updateLifeUI();refreshCards();
+}
+$("cyclePauseBtn").addEventListener("click",toggleLifePause);
+$("cyclePauseBtn2").addEventListener("click",toggleLifePause);
+$("speedBtn").addEventListener("click",function(){
+  lifeState.speed=lifeState.speed>1?1:8;
+  updateLifeUI();saveSaved();
+});
+function nextWeather(){
+  var season=lifeState.season;
+  var table={
+    inverno:[["pioggia",3],["neve",2.4],["freddo",2.2],["nuvoloso",2],["sole",1.2],["vento",1]],
+    primavera:[["sole",3.2],["nuvoloso",2.4],["pioggia",1.8],["vento",1.4],["temporale",0.7]],
+    estate:[["caldo",3.4],["sole",3],["nuvoloso",1.4],["temporale",1.1],["pioggia",0.7]],
+    autunno:[["pioggia",3],["nuvoloso",2.6],["vento",1.8],["sole",1.6],["freddo",0.8]]
+  }[season];
+  var total=0;
+  table.forEach(function(x){total+=x[1]*(x[0]===lifeState.weather?0.35:1);});
+  var r=Math.random()*total,chosen=table[0][0];
+  for(var i=0;i<table.length;i++){
+    r-=table[i][1]*(table[i][0]===lifeState.weather?0.35:1);
+    if(r<=0){chosen=table[i][0];break;}
   }
-  updateCycleUI();
+  var base={inverno:3,primavera:16,estate:27,autunno:14}[season];
+  var adj={sole:3,nuvoloso:0,pioggia:-1,temporale:-2,neve:-4,freddo:-3,caldo:4,vento:-1}[chosen];
+  var hourAdj=Math.sin((lifeState.minutes/60-9)/24*Math.PI*2)*2.5;
+  lifeState.weather=chosen;
+  lifeState.temp=Math.max(-6,Math.min(38,base+adj+hourAdj+(Math.random()*4-2)));
+  if(chosen==="neve")lifeState.temp=Math.min(lifeState.temp,1);
+  if(chosen==="caldo")lifeState.temp=Math.max(lifeState.temp,27);
+  lifeState.frontLeft=55+Math.random()*85;
+  applyWeatherVisuals();
+  diaryAdd(WEATHER[chosen].icon+" Clima nel villaggio: "+WEATHER[chosen].label.toLowerCase()+
+    ", "+Math.round(lifeState.temp)+"°C ("+lifeState.season+"). "+weatherBehaviorText());
+  agents.forEach(function(a){
+    if(placeOf(a)==="village"&&a.status!=="stopped"&&a.life){
+      a.nextThink=Math.min(a.nextThink,Date.now()+1200+Math.random()*2500);
+    }
+  });
+  refreshCards();updateLifeUI();saveSaved();
 }
-function setCyclePhase(phase){
-  cycle.phase=phase;
-  cycle.remaining=CYCLE_DUR[phase];
-  armCycle();
+function applyWeatherVisuals(){
+  var h=lifeState.minutes/60;
+  var evening=h>=19.5,night=h>=21.5,morning=h<9;
+  if(isRain()||lifeState.weather==="nuvoloso"||isSnow())
+    paintSky(night?"#26324a":"#5f7d99",night?"#3c4a63":"#9db0bd",evening?"#c9a184":"#cfd6d2");
+  else if(night)paintSky("#1d2a4a","#33456e","#6b5a7a");
+  else if(evening)paintSky("#5b7fb8","#e8a37c","#f7c98a");
+  else if(morning)paintSky("#7fb2d9","#f2cf9e","#f7e0b8");
+  else if(isHot())paintSky("#4fa8e0","#bfe6f2","#f7e6b8");
+  else paintSky("#6fa8cf","#c9d8c9","#f7e0b8");
+  scene.fog.color.set(isRain()||isSnow()?"#b8c4cc":evening||night?"#8a7a8f":"#f2d7ae");
+  sun.intensity=isRain()||isSnow()?0.85:night?0.35:evening?1.35:2.1;
+  sun.color.set(evening||night?0xffa06a:0xffc98a);
+  sunBall.material.color.set(night?0xf2ead8:isRain()||isSnow()?0xd8dee2:0xffd95e);
+  sunBall.position.y=night?9.5:evening?4.2:7.5;
+  cloudMats.forEach(function(m){
+    m.color.set(isRain()||lifeState.weather==="temporale"?0x8fa0ae:
+      lifeState.weather==="nuvoloso"||isSnow()?0xd8dee2:0xfff6e8);
+    m.opacity=isHot()&&lifeState.weather==="caldo"?0.45:0.92;
+  });
+  clouds.forEach(function(c,i){c.visible=!(isHot()&&i>1);});
+  rainPts.visible=isRain();
+  snowPts.visible=isSnow();
+  snowGround.visible=isSnow()||(lifeState.season==="inverno"&&lifeState.temp<=2);
+  snowGround.material.opacity=isSnow()?0.92:0.45;
+  snowCaps.forEach(function(c){c.visible=snowGround.visible;});
+  snowman.visible=snowGround.visible;
+  puddles.forEach(function(p){
+    p.visible=isRain();p.material.opacity=isRain()?0.75:0;
+  });
+  grassMat.color.set(isSnow()||snowGround.visible?0xdfe9e4:
+    isRain()?0x4f8f52:lifeState.season==="autunno"?0x9aa04e:
+    lifeState.season==="estate"?0x63ad4e:lifeState.season==="primavera"?0x82c96a:0x6f9a68);
+  var foliage=lifeState.season==="autunno"?[0xd97a35,0xc95a35,0xe0a52e]:
+    lifeState.season==="inverno"?[0x4a7a62,0x5b8a72,0x3d6b55]:
+    lifeState.season==="primavera"?[0x7ac98a,0xf2b8cf,0x5bb574]:
+    [0x2f9e57,0x3db56a,0x278a4a];
+  foliageMats.forEach(function(m,i){m.color.set(foliage[i%3]);});
+  lampMats.forEach(function(m){
+    m.emissiveIntensity=evening||night||isRain()?2.4:0.7;
+  });
+  agents.concat(neighbors).concat(children).forEach(applyClothingTo);
 }
-function toggleCyclePause(){
-  if(cycle.paused){
-    cycle.paused=false;
-    armCycle();
+function applyClothingTo(p){
+  if(!p.group)return;
+  var inVillage=view==="village"&&(p.parents||neighbors.indexOf(p)>=0||placeOf(p)==="village");
+  var act=p.life?p.life.act:null;
+  var walking=p.life&&p.life.phase==="walk";
+  var covered=p.life&&p.life.spot&&p.life.spot.covered&&!walking;
+  var coatOn=inVillage&&(isCold()||isRain());
+  if(p.coatMesh)p.coatMesh.visible=coatOn;
+  if(p.scarfMesh)p.scarfMesh.visible=inVillage&&(isCold()||lifeState.weather==="vento");
+  if(p.beanie)p.beanie.visible=inVillage&&(isSnow()||lifeState.temp<=3);
+  if(p.sunHat)p.sunHat.visible=inVillage&&isHot()&&!isRain();
+  if(p.shades)p.shades.visible=inVillage&&isHot()&&!isRain()&&(!act||act.id!=="cura");
+  if(p.umbrella)p.umbrella.visible=inVillage&&isRain()&&!covered&&
+    !(p.life&&p.life.spot&&p.life.spot.sit);
+  if(p.torsoMat)p.torsoMat.color.set(isHot()&&inVillage?(p.light||p.shirt):(p.outfitColor||p.shirt));
+  if(p.skirtMat)p.skirtMat.color.set(isHot()&&inVillage?(p.light||p.shirt):(p.outfitColor||p.shirt));
+  p.armMats.forEach(function(m){
+    m.color.set(isHot()&&inVillage?p.skin:(p.outfitColor||p.shirt));
+  });
+  p.legMats.forEach(function(m,i){
+    if(isHot()&&inVillage&&i%2===1)m.color.set(p.skin);
+    else if(p.gender==="f"&&isCold())m.color.set(0x2c2430);
+    else m.color.set(0x2c3e50);
+  });
+  var partner=p.id&&agentById(p.id)?partnerOf(p):null;
+  if(p.ringMesh)p.ringMesh.visible=!!(partner&&partner.rel.stage==="sposati");
+}
+function driftNeeds(a,dt){
+  var act=a.life?a.life.act:null;
+  var doing=a.life&&a.life.phase==="do";
+  var rates={fame:0.32,energia:0.22,sociale:0.26,divertimento:0.24,
+    calma:0.2,movimento:0.24,casa:0.18,cura:0.13,famiglia:0.2};
+  Object.keys(a.needs).forEach(function(k){
+    if(doing&&act.needs&&act.needs[k])a.needs[k]-=act.needs[k]*1.15*dt;
+    else a.needs[k]+=rates[k]*dt;
+    a.needs[k]=Math.max(0,Math.min(100,a.needs[k]));
+  });
+  if(doing){
+    var satisfied=0,count=0;
+    Object.keys(act.needs||{}).forEach(function(k){
+      satisfied+=1-a.needs[k]/100;count++;
+    });
+    var avg=count?satisfied/count:0.5;
+    a.life.boredom+=dt/58*(0.55+avg*0.9)/(a.patience||1);
+    a.mood=a.needs.energia>78?"stanco":a.needs.fame>78?"affamato":
+      avg>0.72?"contento":a.needs.sociale>72?"sociabile":"tranquillo";
+    if(a.gender==="f"&&a.mood==="stanco")a.mood="stanca";
+    if(a.gender==="f"&&a.mood==="affamato")a.mood="affamata";
+    if(a.gender==="f"&&a.mood==="contento")a.mood="contenta";
+  }
+}
+function maybeChangeActivity(a,now){
+  if(now<a.nextThink||!a.life||a.life.phase!=="do")return;
+  a.nextThink=now+2600+Math.random()*3800;
+  var act=a.life.act;
+  var urgent=topNeed(a);
+  var urgentValue=a.needs[urgent];
+  var currentHelps=act.needs&&act.needs[urgent]>0.45;
+  var weatherBad=(isRain()&&(act.id==="palla"||act.id==="pulizie"||
+      lifeState.weather==="temporale"&&act.outdoor))||
+    (isSnow()&&(act.id==="palla"||act.id==="pulizie"))||
+    (isHot()&&(act.id==="esercizi"||act.id==="palla")&&
+      lifeState.minutes/60>=11&&lifeState.minutes/60<18);
+  var partnerLeft=a.life.with&&!agents.some(function(o){
+    return o.name===a.life.with&&o.life&&o.life.act.id===act.id;});
+  if(weatherBad&&Math.random()<0.82){chooseActivity(a);return;}
+  if(urgentValue>88&&!currentHelps&&Math.random()<0.85){chooseActivity(a);return;}
+  if(partnerLeft&&act.social&&Math.random()<0.55){chooseActivity(a);return;}
+  if(a.life.boredom>=a.life.threshold){
+    if(Math.random()<0.82)chooseActivity(a);
+    else a.life.boredom=a.life.threshold*0.72;
+  }
+}
+function growRelations(dt){
+  agents.forEach(function(a){
+    agents.forEach(function(o){
+      if(a.id>=o.id||placeOf(a)!=="village"||placeOf(o)!=="village")return;
+      if(!a.life||!o.life||a.life.phase!=="do"||o.life.phase!=="do")return;
+      var d=Math.hypot(a.group.position.x-o.group.position.x,
+        a.group.position.z-o.group.position.z);
+      var together=d<1.75&&(a.life.act.social||o.life.act.social||
+        a.life.with===o.name||o.life.with===a.name);
+      if(!together)return;
+      var r=relation(a.id,o.id);
+      r.together+=dt;
+      r.affection=Math.min(100,r.affection+dt*0.045*
+        ((a.life.with===o.name||o.life.with===a.name)?1.7:1));
+      checkRelationStage(a,o,r);
+    });
+  });
+}
+function checkRelationStage(a,o,r){
+  var romantic=a.gender!==o.gender;
+  var old=r.stage;
+  if(r.stage==="conoscenti"&&r.affection>=38)r.stage="amici";
+  else if(romantic&&r.stage==="amici"&&r.affection>=56&&
+    !partnerOf(a)&&!partnerOf(o))r.stage="si piacciono";
+  else if(romantic&&r.stage==="si piacciono"&&r.affection>=70&&
+    lifeState.day-r.sinceDay>=1)r.stage="fidanzati";
+  else if(romantic&&r.stage==="fidanzati"&&r.affection>=84&&
+    lifeState.day-r.sinceDay>=2&&a.familyDesire>0.5&&o.familyDesire>0.5&&
+    (isWeekend()||lifeState.minutes/60>=17))r.stage="sposati";
+  if(r.stage!==old){
+    r.sinceDay=lifeState.day;
+    var text=r.stage==="sposati"
+      ?"💍 Matrimonio nel villaggio: "+a.name+" e "+o.name+" si sono sposati in piazza, con gli amici vicino."
+      :r.stage==="fidanzati"
+      ?"💞 "+a.name+" e "+o.name+" sono fidanzati: la loro storia cresce nel villaggio."
+      :r.stage==="si piacciono"
+      ?"💗 "+a.name+" e "+o.name+" si piacciono: passano più tempo insieme."
+      :"🤝 "+a.name+" e "+o.name+" sono diventati amici nel villaggio.";
+    diaryAdd(text);
+    if(r.stage==="sposati"||r.stage==="fidanzati"){
+      addMessage(a.id,a.id,"Navi, una notizia dal nostro villaggio: "+text+
+        " Noi continuiamo la nostra vita qui dentro e in ufficio veniamo quando ci chiami tu.",
+        {transient:false,unread:true});
+      if(placeOf(a)==="village"&&placeOf(o)==="village"){
+        assignActivity(a,"appuntamento",{with:o.name,noInvite:true});
+        assignActivity(o,"appuntamento",{with:a.name,noInvite:true});
+      }
+    }
+    refreshCards();updateLifeUI();saveSaved();
+  }
+}
+function maybeBaby(){
+  agents.forEach(function(a){
+    var p=partnerOf(a);
+    if(!p||p.rel.stage!=="sposati"||a.gender!=="f")return;
+    if(p.rel.children>=2||children.length>=3)return;
+    if(lifeState.day-p.rel.sinceDay<1||p.rel.affection<86)return;
+    if(Math.random()>0.4)return;
+    var child=createChild(a,p.agent);
+    p.rel.children++;
+    diaryAdd("👶 È nato "+(child.gender==="f"?"una bambina":"un bambino")+
+      " nel villaggio: "+child.name+", di "+a.name+" e "+p.agent.name+".");
+    addMessage(a.id,a.id,"Navi, è nato "+child.name+" nel nostro villaggio, da me e "+
+      p.agent.name+". Resta qui con noi, dentro il villaggio.",
+      {transient:false,unread:true});
+    if(placeOf(a)==="village")assignActivity(a,"famiglia",{with:p.agent.name,noInvite:true});
+    if(placeOf(p.agent)==="village")
+      assignActivity(p.agent,"famiglia",{with:a.name,noInvite:true});
+    refreshCards();updateLifeUI();saveSaved();
+  });
+}
+function advanceDay(){
+  var oldSeason=lifeState.season;
+  var d=new Date(Date.UTC(lifeState.date.y,lifeState.date.m,lifeState.date.d+1));
+  lifeState.date={y:d.getUTCFullYear(),m:d.getUTCMonth(),d:d.getUTCDate()};
+  lifeState.day++;
+  lifeState.minutes=7*60;
+  lifeState.season=seasonOfMonth(lifeState.date.m);
+  agents.forEach(function(a){
+    a.needs.energia=Math.max(4,a.needs.energia-58);
+    a.needs.fame=Math.min(96,a.needs.fame+34);
+    a.needs.sociale=Math.min(92,a.needs.sociale+16);
+    a.recent=[];
+  });
+  diaryAdd("🌅 Nuovo giorno nel villaggio: "+dateText()+
+    (isWeekend()?" · fine settimana, attività diverse.":"."));
+  if(lifeState.season!==oldSeason){
+    diaryAdd("🍂 Cambio di stagione nel loro mondo: è arrivato "+lifeState.season+".");
+    nextWeather();
+  }else if(Math.random()<0.55){
+    nextWeather();
   }else{
-    cycle.remaining=cycleRemaining();
-    cycle.paused=true;
-    if(cycle.timer){clearTimeout(cycle.timer);cycle.timer=null;}
-    updateCycleUI();
+    applyWeatherVisuals();
+  }
+  maybeBaby();
+  if(!lifeState.workHold)agents.forEach(function(a){
+    if(placeOf(a)==="village"&&a.status!=="stopped")chooseActivity(a);
+  });
+  refreshCards();updateLifeUI();saveSaved();
+}
+function tickLife(){
+  var now=Date.now();
+  var realElapsed=Math.min(10,(now-lifeState.lastTick)/1000);
+  lifeState.lastTick=now;
+  if(lifeState.paused){updateLifeUI();return;}
+  var dt=realElapsed*lifeState.speed;
+  lifeState.minutes+=dt*4;
+  lifeState.frontLeft-=dt;
+  if(lifeState.frontLeft<=0)nextWeather();
+  if(lifeState.minutes>=1380){advanceDay();return;}
+  if(Math.floor(lifeState.minutes)%30===0)applyWeatherVisuals();
+  agents.forEach(function(a){
+    if(a.status==="stopped")return;
+    if(placeOf(a)==="office"){
+      a.needs.energia=Math.min(100,a.needs.energia+dt*0.16);
+      a.needs.fame=Math.min(100,a.needs.fame+dt*0.2);
+      a.needs.sociale=Math.min(100,a.needs.sociale+dt*0.1);
+      return;
+    }
+    driftNeeds(a,dt);
+    if(lifeState.workHold)return;
+    if(capoInCar&&a.id==="capo")return;
+    if(!a.life){chooseActivity(a);return;}
+    if(a.life.act.id==="macchina"&&a.id==="capo"&&a.life.phase==="do"&&
+       !a.life.drove&&carAtHome&&!commute.active&&view==="village"&&
+       now-a.life.startedAt>2600){
+      startCommute(1,true);
+      return;
+    }
+    if(a.life.phase==="walk"){
+      var spot=a.life.spot.pos;
+      var d=Math.hypot(spot[0]-a.group.position.x,spot[1]-a.group.position.z);
+      if((!a.route||!a.route.length)&&d<0.3){
+        a.life.phase="do";a.life.startedAt=now;
+        refreshCards();
+      }
+    }else if(a.life.act.id==="passeggiata"&&(!a.route||!a.route.length)&&!reduced){
+      buildRoute(a);
+    }
+    maybeChangeActivity(a,now);
+  });
+  if(!lifeState.workHold)growRelations(dt);
+  updateLifeUI();
+}
+setInterval(tickLife,500);
+setInterval(function(){if(!lifeState.paused)saveSaved();},30000);
+function serializeWorld(){
+  var rels={};
+  Object.keys(relations).forEach(function(k){
+    var r=relations[k];
+    rels[k]={affection:r.affection,stage:r.stage,sinceDay:r.sinceDay,
+      together:r.together,children:r.children};
+  });
+  var needs={},recent={};
+  agents.forEach(function(a){needs[a.id]=a.needs;recent[a.id]=a.recent;});
+  return {date:lifeState.date,minutes:lifeState.minutes,day:lifeState.day,
+    weather:lifeState.weather,temp:lifeState.temp,frontLeft:lifeState.frontLeft,
+    speed:lifeState.speed,relations:rels,needs:needs,recent:recent,
+    children:children.map(function(c){
+      return {name:c.name,gender:c.gender,parents:c.parents,bornDay:c.bornDay};
+    })};
+}
+function restoreWorld(){
+  var w=state.world;
+  if(!w||!w.date)return;
+  lifeState.date=w.date;
+  lifeState.minutes=typeof w.minutes==="number"?w.minutes:8*60+10;
+  lifeState.day=typeof w.day==="number"?w.day:1;
+  lifeState.season=seasonOfMonth(lifeState.date.m);
+  if(WEATHER[w.weather])lifeState.weather=w.weather;
+  if(typeof w.temp==="number")lifeState.temp=w.temp;
+  if(typeof w.frontLeft==="number")lifeState.frontLeft=Math.max(20,w.frontLeft);
+  lifeState.speed=w.speed===8||w.speed===4?8:1;
+  if(w.relations){
+    relations={};
+    Object.keys(w.relations).forEach(function(k){
+      var r=w.relations[k];
+      relations[k]={affection:r.affection||30,stage:r.stage||"conoscenti",
+        sinceDay:r.sinceDay||lifeState.day,together:r.together||0,
+        children:r.children||0};
+    });
+    agents.forEach(function(a){agents.forEach(function(o){
+      if(a.id<o.id)relation(a.id,o.id);
+    });});
+  }
+  if(w.needs)agents.forEach(function(a){
+    if(w.needs[a.id])a.needs=Object.assign(freshNeeds(a),w.needs[a.id]);
+    if(w.recent&&Array.isArray(w.recent[a.id]))a.recent=w.recent[a.id].slice(0,4);
+  });
+  if(Array.isArray(w.children)){
+    w.children.slice(0,3).forEach(function(c){
+      var mother=agentById(c.parents[0]),father=agentById(c.parents[1]);
+      if(mother&&father)createChild(mother,father,c);
+    });
   }
 }
-$("cyclePauseBtn").addEventListener("click",toggleCyclePause);
-$("cyclePauseBtn2").addEventListener("click",toggleCyclePause);
-setInterval(updateCycleUI,500);
 
-function applyPhase(phase,fromCycle){
-  if(commute.active&&fromCycle){
-    /* il Capo è in macchina: aspetta che arrivi, poi cambia fase */
-    cycle.remaining=2500;armCycle();return;
+function doWork(){
+  if(commute.active||commute.waiting){
+    if(commute.lifeTrip||commute.waiting)cancelCommute();
+    else return;
   }
-  if(phase==="work")doWork(fromCycle);
-  else if(phase==="free")doVillagePhase("waiting",fromCycle);
-  else doVillagePhase("training",fromCycle);
-  setCyclePhase(phase);
-}
-function doWork(fromCycle){
-  var capoWasFree=placeOf(agentById("capo"))==="village";
-  agents.forEach(function(a){if(a.status!=="stopped"){a.status="working";a.prevStatus=null;}});
+  var capo=agentById("capo");
+  var capoWasFree=placeOf(capo)==="village"&&capo.status!=="stopped";
+  freezeLife();lifeState.workHold=true;
+  agents.forEach(function(a){
+    if(a.status!=="stopped"){a.status="working";a.prevStatus=null;}
+  });
   if(view==="village"&&capoWasFree&&carAtHome&&!reduced){
-    if(!fromCycle)diaryAdd("Lavoriamo: il Capo va in macchina da casa all'ufficio, gli altri ai loro posti.");
-    refreshAll();saveSaved();
-    startCommute(1);
+    diaryAdd("Lavoriamo: il Capo va in macchina da casa all'ufficio, gli altri ai loro posti.");
+    refreshAll();saveSaved();updateLifeUI();
+    startCommute(1,false);
     return;
   }
   setView("office");
-  if(!fromCycle)diaryAdd("Lavoriamo: tutti gli agenti in ufficio ai loro posti.");
-  refreshAll();saveSaved();
+  diaryAdd("Lavoriamo: tutti gli agenti in ufficio ai loro posti.");
+  refreshAll();saveSaved();updateLifeUI();
 }
-function doVillagePhase(status,fromCycle){
-  var capoWasOffice=placeOf(agentById("capo"))==="office";
+function returnToVillage(mode){
+  var capo=agentById("capo");
+  var capoWasOffice=placeOf(capo)==="office";
+  lifeState.workHold=false;
   agents.forEach(function(a){
-    if(a.status!=="stopped"){a.prevStatus=status==="training"?"waiting":"working";a.status=status;}
+    if(a.status!=="stopped"){a.status="waiting";a.prevStatus="working";}
   });
-  setView("village");
-  if(!fromCycle)diaryAdd(status==="training"
-    ?"Allenamento in villaggio: salti, libro mentale, ballo, camminata e squat, tutti in piedi."
-    :"Tempo libero: relax e cucina, ballo, girata sul prato, mercato con i vicini e musica.");
-  refreshAll();saveSaved();
-  if(capoWasOffice&&!reduced)startCommute(-1);
-  else if(!carAtHome){carAtHome=true;
-    capoCar.position.set(CAR_ROUTE[0][0],0,CAR_ROUTE[0][1]);capoCar.rotation.y=0;}
+  if(mode==="train"){
+    var plan={capo:"esercizi",cercatore:"libro",costruttore:"ballo",
+      controllore:"passeggiata",memoria:"esercizi"};
+    agents.forEach(function(a){
+      if(a.status!=="stopped")
+        assignActivity(a,plan[a.id],{noInvite:true});
+    });
+    diaryAdd("Allenamento in villaggio, ognuno il suo: salti, libro mentale, ballo, passeggiata veloce e squat.");
+  }else{
+    agents.forEach(function(a){
+      if(a.status!=="stopped")chooseActivity(a);
+    });
+    diaryAdd("Vita in villaggio: ognuno sceglie cosa fare, con i suoi tempi. In ufficio solo quando li chiami.");
+  }
+  setView("village",false);
+  refreshAll();saveSaved();updateLifeUI();
+  if(capoWasOffice&&!reduced)startCommute(-1,false);
+  else if(!carAtHome&&!commute.active){
+    carAtHome=true;
+    capoCar.position.set(CAR_ROUTE[0][0],0,CAR_ROUTE[0][1]);
+    capoCar.rotation.y=0.15;
+  }
 }
-function workAll(){if(!commute.active)applyPhase("work",false);}
-function freeAll(){if(!commute.active)applyPhase("free",false);}
-function trainAll(){if(!commute.active)applyPhase("training",false);}
+function workAll(){doWork();}
+function freeAll(){if(!commute.active&&!commute.waiting)returnToVillage("life");}
+function trainAll(){if(!commute.active&&!commute.waiting)returnToVillage("train");}
 $("workBtn").addEventListener("click",workAll);
 $("freeBtn").addEventListener("click",freeAll);
 $("trainBtn").addEventListener("click",trainAll);
@@ -1695,18 +3040,35 @@ $("trainBtn").addEventListener("click",trainAll);
 /* pannello agente */
 function doingText(a){
   if(capoInCar&&a.id==="capo")
-    return commute.dir>0
-      ?"Sta andando in macchina da casa all'ufficio. Gli altri sono già in ufficio ai loro posti: nel villaggio non c'è nessuno a lavorare."
-      :"Sta tornando in macchina dall'ufficio a casa, in tempo libero. Gli altri sono già nel villaggio.";
+    return commute.lifeTrip||commute.waiting
+      ?"Sta facendo un giro in macchina nel villaggio, fino al cancello e ritorno a casa. Gli altri continuano la loro vita."
+      :commute.dir>0
+      ?"Sta andando in macchina da casa all'ufficio perché lo hai chiamato tu. Gli altri sono già in ufficio ai loro posti."
+      :"Sta tornando in macchina dall'ufficio a casa. Gli altri sono già tornati alla loro vita nel villaggio.";
   if(a.status==="stopped")
     return "Fermato da te "+(placeOf(a)==="office"?"in ufficio":"in villaggio")+
       ": aspetta lì, in un unico posto. Tocca Riprendi per farlo ripartire."+
       (isHere(a)?"":view==="office"?" Qui il suo posto è vuoto.":" Qui la sua casa è vuota.");
-  if(a.status==="training")
-    return (a.trainText||"Si allena in villaggio, in piedi.")+(view==="office"?" Il suo posto in ufficio è vuoto: è in villaggio ad allenarsi, non qui.":"");
-  if(a.status==="waiting"||a.status==="done")
-    return a.relaxText+(view==="office"?" Il suo posto in ufficio è vuoto: è in villaggio, non qui.":"");
-  return a.doing+(view==="village"?" Non è nel villaggio: qui la sua casa è vuota, lui è in ufficio.":"");
+  if(a.status==="working")
+    return a.doing+(view==="village"?" Non è nel villaggio: qui la sua casa è vuota, lui è in ufficio.":"");
+  if(a.life){
+    var partner=partnerOf(a)||crushOf(a);
+    var relText=partner?" Relazione: "+partner.rel.stage+" con "+partner.agent.name+".":"";
+    var needText=" Adesso "+reasonText(a)+" e si sente "+a.mood+
+      "; fuori "+WEATHER[lifeState.weather].label.toLowerCase()+" "+
+      Math.round(lifeState.temp)+"°C, quindi si veste e si comporta secondo il clima.";
+    if(a.life.phase==="walk")
+      return "Sta camminando "+a.life.spot.place+" per: "+actLabel(a,a.life.act).toLowerCase()+
+        ". Ha scelto "+pronoun(a)+", dai suoi bisogni: niente ciclo e niente durata decisa da noi."+
+        needText+relText+
+        (view==="office"?" Il suo posto in ufficio è vuoto: è in villaggio, non qui.":"");
+    return actDesc(a,a.life.act)+(a.life.with?" È insieme a "+a.life.with+".":"")+
+      " Resta finché è soddisfatt"+(a.gender==="f"?"a":"o")+
+      ", poi decide "+pronoun(a)+" cosa fare: può restare ancora, annoiarsi o cambiare col clima."+
+      needText+relText+
+      (view==="office"?" Il suo posto in ufficio è vuoto: è in villaggio, non qui.":"");
+  }
+  return a.relaxText;
 }
 function select(a){
   if(!a)return;
@@ -1726,25 +3088,33 @@ function refreshPanel(){
     (placeOf(selected)==="office"?"ora in ufficio":"ora in villaggio")+
     (isHere(selected)?"":view==="office"?" · non è qui, posto vuoto":" · non è qui, casa vuota");
   $("pStatus").textContent="● "+(capoInCar&&selected.id==="capo"
-    ?(commute.dir>0?"In macchina verso l'ufficio":"In macchina verso casa · tempo libero")
+    ?(commute.lifeTrip||commute.waiting?"🚗 Giro in macchina nel villaggio"
+      :commute.dir>0?"In macchina verso l'ufficio":"In macchina verso casa")
+    :selected.status==="waiting"&&selected.life
+      ?actIcon(selected,selected.life.act)+" "+actLabel(selected,selected.life.act)+
+        " · "+clockText()
     :s.label);
   $("pStatus").style.background=s.bg;
   $("pStatus").style.color=s.fg;
   $("pDoing").textContent=doingText(selected);
+  var myKids=children.filter(function(c){return c.parents.indexOf(selected.id)>=0;});
+  $("pLast").textContent=(selected.gender==="f"?"♀ Femmina":"♂ Maschio")+" · "+
+    dateText()+" · "+lifeState.season+" · "+familySummary().replace("💞 ","")+
+    (myKids.length?" · Suoi bambini: "+myKids.map(function(c){return c.name;}).join(", "):"");
   $("pMedals").textContent="★ "+state.medals[selected.id]+" · 🪙 "+(state.coins[selected.id]||0);
   $("pTrainings").textContent=state.trainings[selected.id];
   $("pToggle").textContent=selected.status==="stopped"?"Riprendi":"Ferma";
 }
 $("pToggle").addEventListener("click",function(){
-  if(!selected||commute.active)return;
+  if(!selected||commute.active||commute.waiting)return;
   if(selected.status==="stopped"){
-    selected.status=selected.prevStatus&&selected.prevStatus!=="stopped"?selected.prevStatus:"working";
+    selected.status=selected.prevStatus&&selected.prevStatus!=="stopped"?selected.prevStatus:"waiting";
     if(placeOf(selected)!==view)setView(placeOf(selected));
   }else{
+    freezeLife();
     selected.prevStatus=selected.status;
     selected.status="stopped";
   }
-  teleportAgents();
   refreshPanel();refreshCards();saveSaved();
 });
 $("pClose").addEventListener("click",function(){
@@ -1801,11 +3171,10 @@ function createTask(title,sources){
     })
   };
   state.tasks.unshift(task);
-  cycle.taskHold=true;cycle.phase="work";
-  if(cycle.timer){clearTimeout(cycle.timer);cycle.timer=null;}
+  freezeLife();lifeState.workHold=true;
   agents.forEach(function(a){a.status="working";a.prevStatus=null;});
   setView("office");
-  updateCycleUI();
+  updateLifeUI();
   diaryAdd("Nuovo lavoro al Capo: "+title);
   refreshAll();saveSaved();
   scheduleTask(task);
@@ -1840,11 +3209,8 @@ function advanceTask(task){
       pushChat("capo","Fatto, navi: «"+task.title+"» è completato e Memoria ha salvato la risposta. C'è ancora un altro lavoro: restiamo in ufficio finché finiamo anche quello.",{unread:true});
       setView("office");
     }else{
-      agents.forEach(function(a){a.status="done";a.prevStatus="working";});
-      pushChat("capo","Fatto, navi: «"+task.title+"» è completato. Il Controllore ha trovato i buchi, il Costruttore li ha coperti e Memoria ha salvato la risposta in Salvati / Risposte. Adesso tempo libero nel villaggio, poi il ciclo ricomincia con l'allenamento.",{unread:true});
-      setView("village");
-      cycle.taskHold=false;
-      setCyclePhase("free");
+      pushChat("capo","Fatto, navi: «"+task.title+"» è completato. Il Controllore ha trovato i buchi, il Costruttore li ha coperti e Memoria ha salvato la risposta in Salvati / Risposte. Adesso torniamo alla nostra vita nel villaggio, ognuno con le sue cose.",{unread:true});
+      returnToVillage("life");
     }
     refreshAll();saveSaved();
     return;
@@ -2064,7 +3430,9 @@ function buyItem(a,item){
   if(owned[item.id]||(state.coins[a.id]||0)<item.price)return;
   state.coins[a.id]-=item.price;
   owned[item.id]=true;
-  applyPurchases();
+  restoreWorld();
+applyPurchases();
+applyWeatherVisuals();
   diaryAdd("🛒 "+a.name+" ha comprato: "+item.label+" per "+item.price+" monete dei premi.");
   var thanks=a.id==="capo"&&item.id==="auto"
     ?"Ho migliorato la mia auto con i premi: adesso è dorata. La vedi vicino al garage, pronta per andare in ufficio!"
@@ -2128,7 +3496,7 @@ var lastInputWasVoice=false;
 var PITCH={capo:0.88,cercatore:1.12,costruttore:1.0,controllore:0.95,memoria:1.18};
 var QUICKS={
   capo:[["Crea un sito","Crea un sito per me"],["Chi lavora?","Chi sta lavorando adesso?"],
-    ["Allenamento mentale","Allenamento mentale per lavorare bene"],["Premi","Come funzionano i premi?"]],
+    ["Clima e famiglia","Che clima c'è e come sta la famiglia?"],["Premi","Come funzionano i premi?"]],
   cercatore:[["Cosa cerchi?","Cosa stai cercando?"],["Fonti vere?","Come scegli le fonti vere?"],
     ["Confronta due idee","Confronta due idee per me"],["Cosa hai trovato?","Cosa hai trovato finora?"]],
   costruttore:[["Cosa costruisci?","Cosa stai costruendo?"],["Scrivi un messaggio","Scrivi un messaggio per me"],
@@ -2384,9 +3752,17 @@ $("voiceToggle").addEventListener("click",function(){
 });
 function capoReply(text){
   var t=text.toLowerCase();
+  if(/clima|tempo fuori|pioggia|neve|estate|inverno|stagion|famiglia|matrimonio|bambin|relazion|weekend|fine settimana/.test(t)){
+    return dateText()+", ore "+clockText()+": "+lifeState.season+", "+
+      WEATHER[lifeState.weather].label.toLowerCase()+" "+Math.round(lifeState.temp)+"°C. "+
+      weatherBehaviorText()+" "+familySummary()+" "+
+      (isWeekend()?"È fine settimana: più mercato, amici, famiglia, hobby e ballo."
+        :"Il fine settimana arriva tra "+daysToWeekend()+" giorni e cambieranno le attività.")+
+      " Restiamo dentro il villaggio e non tocchiamo le tue cose personali.";
+  }
   if(/allenament.*villaggio|allenatevi|allenarsi/.test(t)){
     trainAll();
-    return "Fatto navi: allenamento in villaggio, tutti in piedi. Io salti e stretching, Cercatore libro mentale, Costruttore ballo, Controllore camminata, Memoria squat. Poi il ciclo ci porta in ufficio a lavorare.";
+    return "Fatto navi: allenamento in villaggio, ognuno il suo. Io salti e stretching, Cercatore libro mentale, Costruttore ballo, Controllore passeggiata veloce, Memoria squat. Dopo ognuno torna alla sua vita: in ufficio solo quando ci chiami tu.";
   }
   if(/allenament|migliorare|esercizio/.test(t)){
     openSection("secPremi");
@@ -2396,14 +3772,15 @@ function capoReply(text){
     var nxt=nextInRotation();
     return "I premi sono in rotazione equa: una medaglia per contributo vero. Il Controllore prende solo il suo premio, non tutti. Chi è avanti aspetta finché gli altri raggiungono. Prossimo premio a "+nxt.name+".";
   }
-  if(/chi.*(lavor|fa)|stato|cosa fanno/.test(t)){
-    return agents.map(function(a){
-      return a.name+": "+STATUS[a.status].label.toLowerCase();
-    }).join(". ")+".";
+  if(/chi.*(lavor|fa)|stato|cosa fanno|vita/.test(t)){
+    return dateText()+", ore "+clockText()+", "+WEATHER[lifeState.weather].label.toLowerCase()+
+      " "+Math.round(lifeState.temp)+"°C nel villaggio. "+agents.map(function(a){
+      return a.name+" "+(a.status==="working"?"lavora in ufficio":activityShortText(a));
+    }).join(". ")+". Ognuno decide da bisogni, carattere, clima e relazioni: niente ciclo e niente durate decise da noi.";
   }
   if(/tempo libero|relax|ripos|gioch|musica/.test(t)){
     freeAll();
-    return "Fatto: tempo libero nel villaggio. Io torno a casa in macchina; relax e cucina, pista da ballo, girata sul prato, mercato con i vicini e musica. Quando vuoi, tocchi Lavoriamo e andiamo in ufficio.";
+    return "Fatto: controllo della nostra vita a noi, dentro il villaggio. Ognuno segue bisogni, carattere, clima e relazioni, e resta quanto vuole. Non tocchiamo le tue cose personali e non usciamo dal villaggio. In ufficio andiamo solo quando tocchi Lavoriamo o ci dai un lavoro.";
   }
   if(/lavoriamo|in ufficio|al lavoro|tutti.*lavor/.test(t)){
     workAll();
@@ -2429,6 +3806,15 @@ function capoReply(text){
 }
 function agentReply(a,text){
   var t=text.toLowerCase();
+  if(/clima|pioggia|neve|estate|inverno|stagion|vestit|ombrello|famiglia|matrimonio|bambin|relazion|fidanzat|sposat/.test(t)){
+    var myPartner=partnerOf(a)||crushOf(a);
+    return dateText()+", "+lifeState.season+", "+WEATHER[lifeState.weather].label.toLowerCase()+
+      " "+Math.round(lifeState.temp)+"°C. "+weatherBehaviorText()+" Io sono "+
+      (a.gender==="f"?"una femmina":"un maschio")+
+      (myPartner?" e con "+myPartner.agent.name+" siamo "+myPartner.rel.stage+".":
+        " e per ora sono single, con gli amici del villaggio.")+
+      " "+familySummary();
+  }
   var open=state.tasks.filter(function(x){return x.status==="in corso";}).length;
   var done=state.tasks.filter(function(x){return x.status==="completato";}).length;
   if(/^(ciao|buongiorno|buonasera|hey)/.test(t))
@@ -2443,11 +3829,11 @@ function agentReply(a,text){
   }
   if(/allenament|allenatevi|allenarsi/.test(t)){
     trainAll();
-    return "Va bene navi: allenamento in villaggio, tutti in piedi e in movimento. Io faccio: "+(a.trainLabel||"allenamento")+". Poi il ciclo ci porta in ufficio a lavorare.";
+    return "Va bene navi: allenamento in villaggio, ognuno il suo e con tempi diversi. Io faccio: "+(a.trainLabel||"allenamento")+". Dopo torniamo alla nostra vita: in ufficio solo quando ci chiami tu.";
   }
   if(/tempo libero|relax|ripos|gioch|musica|balla|ballare/.test(t)){
     freeAll();
-    return "Va bene navi: tempo libero nel villaggio. Io vado al mio posto: "+a.relaxText+" Quando vuoi, tocchi Lavoriamo e torniamo in ufficio.";
+    return "Va bene navi: la nostra vita la decidiamo noi, dentro il villaggio e senza toccare le tue cose personali. Adesso io "+activityShortText(a)+". Quando vuoi, tocchi Lavoriamo e torniamo in ufficio.";
   }
   if(/lavoriamo|in ufficio|al lavoro|tutti.*lavor/.test(t)){
     workAll();
@@ -2564,20 +3950,66 @@ function animate(){
     if(commute.dist>=commute.total||commute.dist<=0)finishCommute();
   }
   if(view==="village")clouds.forEach(function(c,i){
-    if(!reduced)c.position.x+=dt*0.14*(i%2?1:0.7);
+    if(!reduced)c.position.x+=dt*(lifeState.weather==="vento"?0.55:0.14)*(i%2?1:0.7);
     if(c.position.x>17)c.position.x=-17;
   });
+  if(view==="village"&&!reduced&&!lifeState.paused){
+    [[rainPts,7.5,0.4],[snowPts,1.15,0.55]].forEach(function(cfg){
+      var pts=cfg[0];
+      if(!pts.visible)return;
+      var pos=pts.geometry.attributes.position;
+      for(var pi=0;pi<pos.count;pi++){
+        var y=pos.getY(pi)-dt*cfg[1]*(0.75+((pi*37)%10)/22);
+        var x=pos.getX(pi)+dt*cfg[2]*Math.sin(t*1.7+pi);
+        if(y<0.05){y=6.5+Math.random()*1.5;x=(Math.random()-0.5)*11;
+          pos.setZ(pi,(Math.random()-0.5)*14.5);}
+        pos.setY(pi,y);pos.setX(pi,x>5.8?-5.8:x);
+      }
+      pos.needsUpdate=true;
+    });
+  }
   agents.forEach(function(a,i){
     a.group.visible=isHere(a);
-    var trainingVillage=view==="village"&&a.status==="training";
-    var freeVillage=view==="village"&&(a.status==="waiting"||a.status==="done");
-    if(a.bubble){
-      a.bubble.visible=(freeVillage||trainingVillage)&&!capoInCar;
-      var wantTex=trainingVillage?a.bubbleTrainTex:a.bubbleFreeTex;
-      if(wantTex&&a.bubble.material.map!==wantTex){a.bubble.material.map=wantTex;a.bubble.material.needsUpdate=true;}
+    var living=placeOf(a)==="village"&&a.status!=="stopped"&&a.life;
+    var actId=living?a.life.act.id:null;
+    var pose=living?(actId==="hobby"?HOBBY[a.id].pose:a.life.act.pose):null;
+    if(actId==="esercizi"){
+      if(a.id==="cercatore")pose="read";
+      else if(a.id==="costruttore")pose="dance";
+      else if(a.id==="controllore")pose="march";
     }
-    if(a.book)a.book.visible=(freeVillage||trainingVillage)&&a.id==="cercatore";
-    if(a.basket)a.basket.visible=freeVillage&&a.id==="memoria";
+    applyClothingTo(a);
+    if(a.bubble){
+      a.bubble.visible=view==="village"&&living&&!capoInCar;
+      if(living){
+        var partnerB=partnerOf(a);
+        var sym=a.life.phase==="walk"?"🚶":
+          partnerB&&a.life.with===partnerB.agent.name?"💞":actIcon(a,a.life.act);
+        var wantTex=a.bubbleTexFor(sym);
+        if(a.bubble.material.map!==wantTex){
+          a.bubble.material.map=wantTex;a.bubble.material.needsUpdate=true;
+        }
+      }
+    }
+    var walkingTo=living&&a.life.phase==="walk";
+    if(a.book)a.book.visible=!!living&&(pose==="read"||actId==="libro"||actId==="casa");
+    if(a.basket)a.basket.visible=!!living&&(actId==="spesa"||actId==="vestiti"||actId==="cucina");
+    if(a.props){
+      a.props.cup.visible=!!living&&!walkingTo&&(actId==="caffe"||actId==="colazione");
+      a.props.plate.visible=!!living&&!walkingTo&&(actId==="mangiare"||actId==="colazione"||actId==="famiglia");
+      a.props.broom.visible=!!living&&!walkingTo&&actId==="pulizie";
+      a.props.ball.visible=!!living&&actId==="palla";
+      a.props.gelato.visible=!!living&&!walkingTo&&actId==="ombra";
+      a.props.beauty.visible=!!living&&!walkingTo&&actId==="cura";
+      a.props.snowball.visible=!!living&&actId==="neve";
+      a.props.weights.visible=!!living&&!walkingTo&&actId==="esercizi"&&
+        (a.id==="capo"||a.id==="memoria");
+      a.props.hobby.visible=!!living&&!walkingTo&&actId==="hobby";
+      if(a.props.ball.visible){
+        a.props.ball.position.x=0.3+Math.sin(t*4.5+i*2)*0.22;
+        a.props.ball.position.y=0.2+Math.abs(Math.sin(t*4.5+i*2))*0.16;
+      }
+    }
     if(capoInCar&&a.id==="capo"){
       a.group.position.set(capoCar.position.x,-0.4,capoCar.position.z);
       a.group.rotation.y=capoCar.rotation.y;
@@ -2591,36 +4023,44 @@ function animate(){
     var target=targetFor(a);
     var dx=target[0]-a.group.position.x,dz=target[1]-a.group.position.z;
     var dist=Math.hypot(dx,dz);
-    a.moving=dist>0.06&&!reduced;
+    if(a.route&&a.route.length>1&&dist<0.16){
+      a.route.shift();
+      target=targetFor(a);
+      dx=target[0]-a.group.position.x;dz=target[1]-a.group.position.z;
+      dist=Math.hypot(dx,dz);
+    }
+    var frozen=a.status==="stopped"||
+      (lifeState.paused&&placeOf(a)==="village");
+    a.moving=dist>0.06&&!reduced&&!frozen;
     if(a.moving){
-      var speed=a.id==="controllore"&&(freeVillage||trainingVillage)?(trainingVillage?0.95:0.66):1.7;
+      var speed=(actId==="passeggiata"?0.78:1.28+i*0.09)*
+        (isSnow()?0.72:isRain()?0.86:isHot()?0.88:1)*(lifeState.speed>1?1.55:1);
       var step=Math.min(dist,dt*speed);
       a.group.position.x+=dx/dist*step;
       a.group.position.z+=dz/dist*step;
       a.faceY=angleLerp(a.faceY,Math.atan2(dx,dz),Math.min(1,dt*7));
-    }else{
-      if(dist>0){a.group.position.x=target[0];a.group.position.z=target[1];}
+    }else if(!frozen){
+      if(dist>0&&dist<0.3){a.group.position.x=target[0];a.group.position.z=target[1];}
       a.faceY=angleLerp(a.faceY,idleFaceFor(a),Math.min(1,dt*4));
     }
+    if(placeOf(a)==="village")clampVillage(a.group.position);
     a.group.rotation.y=a.faceY;
-    var dancing=(freeVillage||trainingVillage)&&a.id==="costruttore"&&!a.moving&&!reduced;
-    if(dancing)a.group.rotation.y=t*2.4;
+    var dancing=pose==="dance"&&!a.moving&&!reduced&&living&&a.life.phase==="do";
+    if(dancing)a.group.rotation.y=a.faceY+Math.sin(t*2.4+i)*0.85;
     var walk=a.moving?Math.sin(t*9+i*2):0;
     a.legs[0].rotation.x=walk*0.55;
     a.legs[1].rotation.x=-walk*0.55;
     a.knees[0].rotation.x=a.moving?Math.max(0,-walk)*0.75:0;
     a.knees[1].rotation.x=a.moving?Math.max(0,walk)*0.75:0;
     a.body.position.y=a.moving?Math.abs(Math.sin(t*9+i*2))*0.05
-      :(dancing?Math.abs(Math.sin(t*6))*0.14:0);
+      :(dancing?Math.abs(Math.sin(t*6+i))*0.14:0);
     var working=a.status==="working"&&placeOf(a)==="office"&&!a.moving;
-    var relaxing=(a.status==="waiting"||a.status==="done")&&placeOf(a)==="village"&&!a.moving;
-    var training=a.status==="training"&&placeOf(a)==="village"&&!a.moving;
-    a.legs[0].rotation.z=0;a.legs[1].rotation.z=0;a.head.rotation.x=0;
-    /* In ufficio stanno SEDUTI alla scrivania: corpo abbassato sulla
-       sedia (centrata sotto di loro), cosce in avanti sotto il piano,
-       ginocchia piegate e piedi a terra. Nessuno in piedi dietro la
-       scrivania, nemmeno se fermato o con movimento ridotto. */
-    var seated=placeOf(a)==="office"&&!a.moving;
+    a.legs[0].rotation.z=0;a.legs[1].rotation.z=0;
+    a.head.rotation.x=0;a.head.rotation.z=0;a.body.rotation.x=0;
+    /* Seduti veri: in ufficio alla scrivania, in villaggio a tavola,
+       sul divano, sull'amaca o sulla panchina secondo l'attività. */
+    var seated=!a.moving&&(placeOf(a)==="office"||
+      (living&&a.life.phase==="do"&&a.life.spot.sit));
     if(seated){
       a.body.position.y=-0.34;
       a.legs[0].rotation.x=-1.45;a.legs[1].rotation.x=-1.45;
@@ -2629,59 +4069,136 @@ function animate(){
     }
     if(a.moving){
       a.arms[0].rotation.x=-walk*0.5;
-      a.arms[1].rotation.x=walk*0.5;
+      a.arms[1].rotation.x=actId==="spesa"?-0.25:walk*0.5;
       a.arms[0].rotation.z=0;a.arms[1].rotation.z=0;
       a.body.rotation.z=0;
     }else if(working&&!reduced){
-      /* seduto: braccia in avanti sul piano, mani sulla tastiera */
       a.arms[0].rotation.x=-1.02+Math.sin(t*8+i*2)*0.13;
       a.arms[1].rotation.x=-1.02+Math.sin(t*8+i*2+Math.PI)*0.13;
       a.arms[0].rotation.z=0.18;a.arms[1].rotation.z=-0.18;
       a.body.rotation.z=0;
       a.head.rotation.x=0.14;
-    }else if(dancing){
-      a.arms[0].rotation.x=-2.7+Math.sin(t*6)*0.4;
-      a.arms[1].rotation.x=-2.7+Math.sin(t*6+Math.PI)*0.4;
-      a.arms[0].rotation.z=0.4;a.arms[1].rotation.z=-0.4;
-      a.body.rotation.z=Math.sin(t*6)*0.06;
-    }else if(training&&!reduced){
-      if(a.id==="capo"){
-        var jump=Math.abs(Math.sin(t*4.2));
+    }else if(living&&a.life.phase==="do"&&!reduced){
+      var ph=t+i*1.7;
+      a.arms[0].rotation.z=0.14;a.arms[1].rotation.z=-0.14;
+      a.body.rotation.z=0;
+      if(pose==="dance"){
+        a.arms[0].rotation.x=-2.7+Math.sin(t*6+i)*0.4;
+        a.arms[1].rotation.x=-2.7+Math.sin(t*6+i+Math.PI)*0.4;
+        a.arms[0].rotation.z=0.4;a.arms[1].rotation.z=-0.4;
+        a.body.rotation.z=Math.sin(t*6+i)*0.06;
+      }else if(pose==="stretch"){
+        var st=Math.sin(ph*1.6);
+        a.arms[0].rotation.x=-2.9+st*0.25;a.arms[1].rotation.x=-2.9-st*0.25;
+        a.arms[0].rotation.z=0.35;a.arms[1].rotation.z=-0.35;
+        a.body.position.y=Math.abs(Math.sin(ph*1.6))*0.05;
+        a.head.rotation.x=-0.18;
+      }else if(pose==="eat"){
+        a.arms[0].rotation.x=-0.72;
+        a.arms[1].rotation.x=-0.85-Math.max(0,Math.sin(ph*2.2))*1.05;
+        a.head.rotation.x=0.16+Math.max(0,Math.sin(ph*2.2))*0.1;
+        a.body.rotation.z=Math.sin(ph*1.1)*0.025;
+      }else if(pose==="coffee"){
+        a.arms[0].rotation.x=-0.35+Math.sin(ph*1.3)*0.12;
+        a.arms[1].rotation.x=-0.55-Math.max(0,Math.sin(ph*1.15))*1.25;
+        a.head.rotation.x=Math.max(0,Math.sin(ph*1.15))*0.14;
+      }else if(pose==="cook"){
+        a.arms[0].rotation.x=-0.55;
+        a.arms[1].rotation.x=-0.95+Math.sin(t*5+i)*0.28;
+        a.arms[1].rotation.z=-0.3+Math.cos(t*5+i)*0.22;
+        a.body.rotation.x=0.13;a.head.rotation.x=0.22;
+      }else if(pose==="shop"){
+        a.arms[0].rotation.x=-0.3;
+        a.arms[1].rotation.x=-1.15-Math.max(0,Math.sin(ph*1.8))*0.85;
+        a.head.rotation.x=0.12;
+      }else if(pose==="read"||pose==="write"||pose==="chess"){
+        a.arms[0].rotation.x=-0.85;a.arms[1].rotation.x=-0.85+
+          (pose==="read"?0:Math.sin(t*6+i)*0.12);
+        a.arms[0].rotation.z=0.28;a.arms[1].rotation.z=-0.28;
+        a.head.rotation.x=0.32+Math.sin(ph*1.4)*0.07;
+        if(!seated)a.body.position.y=Math.abs(Math.sin(ph*1.4))*0.015;
+      }else if(pose==="ball"){
+        var kick=Math.max(0,Math.sin(t*4.5+i*2));
+        a.legs[1].rotation.x=-kick*0.95;
+        a.knees[1].rotation.x=kick*0.5;
+        a.arms[0].rotation.x=-0.5;a.arms[1].rotation.x=-0.5;
+        a.arms[0].rotation.z=0.55;a.arms[1].rotation.z=-0.55;
+        a.body.position.y=Math.abs(Math.sin(t*4.5+i*2))*0.07;
+      }else if(pose==="talk"){
+        a.arms[0].rotation.x=-0.4+Math.sin(ph*2.4)*0.35;
+        a.arms[1].rotation.x=-2.35+Math.sin(t*5+i*2)*0.4;
+        a.arms[1].rotation.z=-0.35;
+        a.body.rotation.z=Math.sin(ph*1.8)*0.035;
+        a.head.rotation.x=Math.abs(Math.sin(ph*2.4))*0.08;
+      }else if(pose==="clean"||pose==="garden"){
+        a.arms[0].rotation.x=-0.78+Math.sin(ph*2.6)*0.22;
+        a.arms[1].rotation.x=-0.78-Math.sin(ph*2.6)*0.22;
+        a.body.rotation.z=Math.sin(ph*2.6)*0.09;
+        a.body.rotation.x=0.16;a.head.rotation.x=0.2;
+      }else if(pose==="rest"){
+        a.arms[0].rotation.x=-0.28;a.arms[1].rotation.x=-0.28;
+        a.head.rotation.z=0.3;a.head.rotation.x=0.1;
+        if(!seated)a.body.position.y=-0.06;
+        a.body.rotation.z=Math.sin(ph*0.9)*0.02;
+      }else if(pose==="exercise"&&a.id==="capo"){
+        var jump=Math.abs(Math.sin(t*4.2+i));
         a.body.position.y=jump*0.22;
         a.arms[0].rotation.x=0;a.arms[1].rotation.x=0;
         a.arms[0].rotation.z=0.25+jump*2.45;
         a.arms[1].rotation.z=-0.25-jump*2.45;
         a.legs[0].rotation.z=jump*0.38;a.legs[1].rotation.z=-jump*0.38;
-        a.legs[0].rotation.x=0;a.legs[1].rotation.x=0;
-        a.body.rotation.z=0;
-      }else if(a.id==="cercatore"){
-        a.arms[0].rotation.x=-0.85;a.arms[1].rotation.x=-0.85;
-        a.arms[0].rotation.z=0.28;a.arms[1].rotation.z=-0.28;
-        a.head.rotation.x=0.32+Math.sin(t*1.6)*0.09;
-        a.body.rotation.z=Math.sin(t*1.6)*0.02;
-        a.body.position.y=Math.abs(Math.sin(t*1.6))*0.015;
-      }else if(a.id==="memoria"){
-        var squat=(Math.sin(t*3.4)+1)/2;
+      }else if(pose==="exercise"&&a.id==="memoria"){
+        var squat=(Math.sin(t*3.4+i)+1)/2;
         a.body.position.y=-squat*0.34;
         a.legs[0].rotation.x=-squat*0.75;a.legs[1].rotation.x=-squat*0.75;
         a.knees[0].rotation.x=squat*0.65;a.knees[1].rotation.x=squat*0.65;
         a.arms[0].rotation.x=-1.35+squat*0.25;a.arms[1].rotation.x=-1.35+squat*0.25;
-        a.arms[0].rotation.z=0.12;a.arms[1].rotation.z=-0.12;
-        a.body.rotation.z=0;
+      }else if(pose==="march"){
+        var march=Math.sin(t*7+i);
+        a.legs[0].rotation.x=march*0.65;a.legs[1].rotation.x=-march*0.65;
+        a.knees[0].rotation.x=Math.max(0,-march)*0.8;
+        a.knees[1].rotation.x=Math.max(0,march)*0.8;
+        a.arms[0].rotation.x=-march*0.6;a.arms[1].rotation.x=march*0.6;
+        a.body.position.y=Math.abs(Math.sin(t*7+i))*0.05;
+      }else if(pose==="beauty"){
+        a.arms[0].rotation.x=-1.9+Math.sin(t*3.2+i)*0.35;
+        a.arms[1].rotation.x=-1.15;
+        a.arms[0].rotation.z=0.45;a.arms[1].rotation.z=-0.3;
+        a.head.rotation.z=Math.sin(ph*1.5)*0.12;
+        a.body.rotation.z=Math.sin(ph*1.5)*0.03;
+      }else if(pose==="gelato"){
+        a.arms[0].rotation.x=-0.3;
+        a.arms[1].rotation.x=-0.75-Math.max(0,Math.sin(ph*1.7))*1.15;
+        a.head.rotation.x=Math.max(0,Math.sin(ph*1.7))*0.13;
+        a.body.rotation.z=Math.sin(ph*1.1)*0.025;
+      }else if(pose==="snow"){
+        var throwSnow=Math.max(0,Math.sin(t*3.6+i*2));
+        a.arms[0].rotation.x=-0.6;
+        a.arms[1].rotation.x=-0.7-throwSnow*1.7;
+        a.arms[1].rotation.z=-0.35;
+        a.body.position.y=Math.abs(Math.sin(t*3.6+i*2))*0.09;
+        a.body.rotation.z=Math.sin(t*3.6+i*2)*0.05;
+      }else if(pose==="photo"){
+        a.arms[0].rotation.x=-1.55;a.arms[1].rotation.x=-1.55;
+        a.arms[0].rotation.z=0.3;a.arms[1].rotation.z=-0.3;
+        a.head.rotation.x=0.12;
+        a.body.rotation.z=Math.sin(ph*0.8)*0.03;
+      }else if(pose==="guitar"){
+        a.arms[0].rotation.x=-0.95;a.arms[0].rotation.z=0.65;
+        a.arms[1].rotation.x=-0.75+Math.sin(t*7+i)*0.35;
+        a.body.rotation.z=Math.sin(ph*2.2)*0.05;
+        a.body.position.y=Math.abs(Math.sin(ph*2.2))*0.04;
+      }else if(pose==="car"){
+        a.body.position.y=-0.14;a.body.rotation.x=0.22;
+        a.arms[0].rotation.x=-0.7;
+        a.arms[1].rotation.x=-0.85+Math.sin(t*4+i)*0.3;
+        a.head.rotation.x=0.25;
       }else{
-        a.arms[0].rotation.x=-0.4+Math.sin(t*3+i)*0.5;
-        a.arms[1].rotation.x=-0.4+Math.sin(t*3+i+Math.PI)*0.5;
-        a.arms[0].rotation.z=0.2;a.arms[1].rotation.z=-0.2;
-        a.body.position.y=Math.abs(Math.sin(t*3+i))*0.06;
-        a.body.rotation.z=Math.sin(t*3+i)*0.04;
+        a.arms[0].rotation.x=-0.25+Math.sin(ph*1.8)*0.15;
+        a.arms[1].rotation.x=-0.25+Math.sin(ph*1.8+Math.PI)*0.15;
+        a.body.rotation.z=Math.sin(ph*1.8)*0.03;
       }
-    }else if(relaxing&&!reduced){
-      a.arms[0].rotation.x=-0.25+Math.sin(t*1.8+i)*0.15;
-      a.arms[1].rotation.x=-2.4+Math.sin(t*5+i*2)*0.35;
-      a.arms[0].rotation.z=0.1;a.arms[1].rotation.z=-0.35;
-      a.body.rotation.z=Math.sin(t*1.8+i)*0.03;
     }else if(seated){
-      /* fermato o movimento ridotto: resta seduto, mani sul piano */
       a.arms[0].rotation.x=-0.85;a.arms[1].rotation.x=-0.85;
       a.arms[0].rotation.z=0.16;a.arms[1].rotation.z=-0.16;
       a.body.rotation.z=0;
@@ -2696,6 +4213,7 @@ function animate(){
       a.screenMat.emissiveIntensity=a.status==="working"?0.65+Math.sin(t*2+i)*0.12:0.18;
   });
   if(view==="village")neighbors.forEach(function(n,i){
+    applyClothingTo(n);clampVillage(n.group.position);
     if(n.kind==="walk"&&!reduced){
       var wp=walkPoint(t,0.92,1.18,-1,2.2);
       var dx=wp[0]-n.group.position.x,dz=wp[1]-n.group.position.z;
@@ -2720,6 +4238,46 @@ function animate(){
       n.head.rotation.y=Math.sin(t*0.8+i*1.9)*0.18;
     }
   });
+  if(view==="village")children.forEach(function(c,ci){
+    applyClothingTo(c);
+    var ageDays=Math.max(0,lifeState.day-c.bornDay);
+    var scale=ageDays<2?0.42:ageDays<14?0.55:ageDays<60?0.68:0.82;
+    c.group.scale.setScalar(scale);
+    var parent=agentById(c.parents[0]);
+    if(!parent||placeOf(parent)!=="village")parent=agentById(c.parents[1]);
+    var tx,tz;
+    if(parent&&placeOf(parent)==="village"&&!lifeState.paused){
+      var orbit=t*0.55+c.playPhase;
+      tx=parent.group.position.x+Math.cos(orbit)*0.72;
+      tz=parent.group.position.z+Math.sin(orbit)*0.72;
+    }else{
+      var home=agentById(c.parents[0]);
+      var hp=homeFront(home,1.8,0.6);
+      tx=hp[0]+Math.sin(t*0.7+c.playPhase)*0.35;
+      tz=hp[1]+Math.cos(t*0.6+c.playPhase)*0.35;
+    }
+    tx=Math.max(-VILLAGE_BOUNDS.x,Math.min(VILLAGE_BOUNDS.x,tx));
+    tz=Math.max(VILLAGE_BOUNDS.zMin,Math.min(VILLAGE_BOUNDS.zMax,tz));
+    var cdx=tx-c.group.position.x,cdz=tz-c.group.position.z;
+    var cdist=Math.hypot(cdx,cdz);
+    if(!reduced&&!lifeState.paused&&cdist>0.04){
+      var cstep=Math.min(cdist,dt*(ageDays<2?0.55:1.05));
+      c.group.position.x+=cdx/cdist*cstep;
+      c.group.position.z+=cdz/cdist*cstep;
+      c.group.rotation.y=Math.atan2(cdx,cdz);
+      var cwalk=Math.sin(t*10+ci*2);
+      c.legs[0].rotation.x=cwalk*0.55;c.legs[1].rotation.x=-cwalk*0.55;
+      c.knees[0].rotation.x=Math.max(0,-cwalk)*0.7;
+      c.knees[1].rotation.x=Math.max(0,cwalk)*0.7;
+      c.arms[0].rotation.x=-cwalk*0.45;c.arms[1].rotation.x=cwalk*0.45;
+      c.body.position.y=Math.abs(Math.sin(t*10+ci*2))*0.045;
+    }else if(!reduced){
+      c.arms[0].rotation.x=-2.4+Math.sin(t*4+ci)*0.35;
+      c.arms[1].rotation.x=-2.4+Math.sin(t*4+ci+Math.PI)*0.35;
+      c.body.position.y=Math.abs(Math.sin(t*4+ci))*0.07;
+    }
+    clampVillage(c.group.position);
+  });
   renderer.render(scene,camera);
   placeTags();
 }
@@ -2728,21 +4286,20 @@ function animate(){
 $("officeName").textContent=state.officeName;
 var firstTime=!state.chat.length;
 if(firstTime)
-  addMessage("capo","capo","Ciao navi, parlami quando vuoi: non solo a me, anche a Cercatore, Costruttore, Controllore e Memoria. All'apertura ci vedi in villaggio ad allenarci, poi il ciclo ci porta in ufficio a lavorare e dopo in tempo libero. Dimmi un lavoro e andiamo subito in ufficio. I messaggi poi spariscono da qui e restano in Messaggi / Conversazioni.",{transient:false});
+  addMessage("capo","capo","Ciao navi, parlami quando vuoi: non solo a me, anche a Cercatore, Costruttore, Controllore e Memoria. Questo è il nostro mondo piccolo: maschi e femmine, bisogni, carattere, clima, stagioni, relazioni e famiglia. Decidiamo noi cosa fare e per quanto, restando sempre nel villaggio e senza toccare le tue cose personali. In ufficio andiamo solo quando ci chiami tu o ci dai un lavoro.",{transient:false});
 applyPurchases();
-/* Apertura: sempre vita in villaggio in allenamento, anche se ieri
-   avevi chiuso con tutti seduti in ufficio. Solo un lavoro già in corso
-   li tiene in ufficio finché finiscono. */
+/* Apertura: sempre vita vera in villaggio, ognuno con la sua attività.
+   Solo un lavoro già in corso li tiene in ufficio finché finiscono. */
 var openTask=state.tasks.some(function(x){return x.status==="in corso";});
 if(openTask){
   agents.forEach(function(a){a.status="working";a.prevStatus=null;});
-  cycle.taskHold=true;cycle.phase="work";
-  view="office";setView("office");updateCycleUI();
+  lifeState.workHold=true;
+  view="office";setView("office");updateLifeUI();
 }else{
-  agents.forEach(function(a){a.status="training";a.prevStatus="waiting";});
-  cycle.taskHold=false;cycle.paused=false;
+  agents.forEach(function(a){a.status="waiting";a.prevStatus="working";});
+  initialLife();
   view="village";setView("village");
-  setCyclePhase("training");
+  updateLifeUI();
 }
 refreshAll();
 setChatWith(state.chatWith,false,false);
