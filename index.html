@@ -3474,9 +3474,9 @@ async function runTask(task){
   if(!r.ok||!d.deliverable||d.deliverable.length<40)throw new Error(d.error||"Lavoro non consegnato");
   var ansId="a"+Date.now();state.answers.unshift({id:ansId,title:task.title,text:d.deliverable,sources:task.sources||[],created:Date.now()});
   saveSaved();var chk=JSON.parse(localStorage.getItem(STORE_KEY)||"{}");if(!(chk.answers||[]).some(function(x){return x.id===ansId;}))throw new Error("Salvataggio non riuscito");task.steps.forEach(function(x){x.state="done";});task.step=task.steps.length;task.status="completato";
-  ["capo","cercatore","costruttore","controllore","memoria"].forEach(function(id){awardMedal(agentById(id),"lavoro vero consegnato — «"+task.title+"»");});
+  /* premi solo dopo conferma navi */
   saveSaved();var chk2=JSON.parse(localStorage.getItem(STORE_KEY)||"{}");if(!(chk2.tasks||[]).some(function(x){return x.id===task.id&&x.status==="completato";}))throw new Error("Salvataggio premi non riuscito");diaryAdd("Lavoro vero consegnato e salvato: "+task.title);
-  pushChat("capo","Fatto, navi: lavoro vero consegnato in Salvati. Premi dati solo adesso, dopo consegna.",{unread:true});
+  pushChat("capo","Fatto, navi: lavoro consegnato in Salvati. Premi fermi: li dai tu se lavoro buono.",{unread:true});
   if(!state.tasks.some(function(x){return x.status==="in corso"&&x!==task;}))returnToVillage("life");
  }catch(e){task.status="errore";task.steps.forEach(function(x){if(x.state==="doing")x.state="pending";});pushChat("capo","Navi, lavoro NON completato: "+e.message+". Nessun premio dato.",{unread:true});returnToVillage("life");}
  refreshAll();saveSaved();
@@ -3586,7 +3586,7 @@ function renderAnswers(){
       state.answers=state.answers.filter(function(a){return a.id!==ans.id;});
       refreshAll();saveSaved();
     });
-    var pdf=el("button","smallBtn","Scarica PDF");pdf.type="button";pdf.addEventListener("click",function(){downloadPdf(ans);});row.appendChild(copy);row.appendChild(pdf);row.appendChild(del);item.appendChild(row);
+    var good=el("button","smallBtn",ans.prizeGiven?"Premi dati ✓":"Lavoro buono: dai premi");good.type="button";good.disabled=!!ans.prizeGiven;good.addEventListener("click",function(){if(ans.prizeGiven)return;ans.prizeGiven=true;["capo","cercatore","costruttore","controllore","memoria"].forEach(function(id){awardMedal(agentById(id),"lavoro confermato buono da navi — «"+ans.title+"»");});refreshAll();saveSaved();});row.appendChild(good);var pdf=el("button","smallBtn","Scarica PDF");pdf.type="button";pdf.addEventListener("click",function(){downloadPdf(ans);});row.appendChild(copy);row.appendChild(pdf);row.appendChild(del);item.appendChild(row);
     box.appendChild(item);
   });
 }
