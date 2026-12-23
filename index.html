@@ -542,7 +542,7 @@ function fmtDate(ts){
 /* ---------- scena 3D ---------- */
 var wrap=$("sceneWrap"),canvas=$("scene");
 var renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true});
-renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.35));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
