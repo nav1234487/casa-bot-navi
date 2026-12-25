@@ -477,7 +477,7 @@ var state={
   trainingIdx:0,world:null
 };
 var STORE_KEY="casa-bot:v2";
-var BUILD="2026-12-25-2";
+var BUILD="2026-12-25-3";
 function loadSaved(){
   try{
     var raw=window.localStorage.getItem(STORE_KEY);
@@ -3469,7 +3469,7 @@ var STEP_DEFS=[
 ];
 var taskTimers={};
 function wantsDocument(title){
-  return /\bpdf\b|documento|file da scaricare|scheda stampabile|da stampare/i.test(title||"");
+  if(/niente pdf|no pdf|senza pdf|non.*pdf/i.test(title||""))return false;return /\bpdf\b|documento|file da scaricare|scheda stampabile|da stampare/i.test(title||"");
 }
 function judgeAnswer(ans,good){
   var task=state.tasks.filter(function(x){return x.id===ans.taskId;})[0];
