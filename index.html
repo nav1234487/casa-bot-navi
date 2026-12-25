@@ -480,7 +480,7 @@ var state={
   trainingIdx:0,world:null
 };
 var STORE_KEY="casa-bot:v2";
-var BUILD="2026-12-25-31";
+var BUILD="2026-12-25-32";
 function loadSaved(){
   try{
     var raw=window.localStorage.getItem(STORE_KEY);
@@ -3692,6 +3692,16 @@ function maybeGraveCrimeEvent(){
   saveSaved();
 }
 applyGraveCrimeState();
+function startDigging(a){
+  if(typeof hasOpenTask==="function"&&hasOpenTask())return false;
+  if(lifeState.workHold||a.status==="working")returnToVillage("life");
+  startDigging(a);
+  if(typeof digHole!=="undefined")digHole.visible=true;
+  setView("village",false);
+  cam.target.set(-3.8,0.4,-4.8);cam.radius=11;userZoomed=true;applyCamera();
+  window.scrollTo({top:0,behavior:"smooth"});
+  refreshAll();saveSaved();return true;
+}
 function assignActivity(a,actId,opts){
   if(lifeState.workHold||a.status==="working"||a.status==="stopped")return;
   opts=opts||{};
@@ -4878,7 +4888,7 @@ $("taskBtn").addEventListener("click",function(){
   var sources=$("sourceInput").value.split("\n").map(function(s){return s.trim();})
     .filter(function(s){return s.length>0;});
   $("taskInput").value="";$("sourceInput").value="";
-  if(/scav|bucc?a/i.test(title)){var capo=agentById("capo");assignActivity(capo,"scava",{reason:"posto terra muratori"});pushChat("capo","Perché devo scavare, navi? Va bene, vado nel posto terra vicino alla capanna dei muratori: guarda il villaggio, lì si vede la buca vera. Non è un compito in ufficio.",{unread:true});openSection("secMessaggi");refreshAll();saveSaved();return;}
+  if(/scav|bucc?a/i.test(title)){var capo=agentById("capo");startDigging(capo);pushChat("capo","Perché devo scavare, navi? Va bene, vado nel posto terra vicino alla capanna dei muratori: guarda il villaggio, lì si vede la buca vera. Non è un compito in ufficio.",{unread:true});openSection("secMessaggi");refreshAll();saveSaved();return;}
   createTask(title,sources);
   pushChat("capo","Ricevuto, navi. Divido «"+title+"»: Cercatore cerca, Costruttore costruisce, Controllore trova i buchi e li fa rilavorare, Memoria salva. Tutti in ufficio, guarda i passi in Compiti dati.",{unread:true});
   openSection("secCompiti");
@@ -5560,7 +5570,7 @@ async function sendChat(text,viaVoice){
  lastInputWasVoice=!!viaVoice;var a=partner();var mine=pushChat("me",text,{transient:false});
  if(/crea|prepara|pdf|domande|quiz|lavoro/i.test(text)){createTask(text,[]);openSection("secCompiti");var rr="Ricevuto navi, lavoro vero in ufficio. Finito lo trovi in Salvati"+(wantsDocument(text)?", con Scarica PDF":"")+", poi giudichi tu se è buono.";var tt=pushChat(a.id,rr,{transient:false});showTransient([mine,tt]);speak(rr,false,PITCH[a.id]);return;} var local=/lavoriamo|tempo libero|allenatevi|clima|premi|medagli|scav|buca/i.test(text);
  var reply;
- if(/scav|buca/i.test(text)){assignActivity(a,"scava",{reason:"posto terra muratori"});reply="Perché devo scavare, navi? Va bene, vado nel posto terra vicino alla capanna dei muratori, lì si vede la buca vera nel villaggio. Non scavo a caso in piazza.";}
+ if(/scav|buca/i.test(text)){startDigging(a);reply="Perché devo scavare, navi? Va bene, vado nel posto terra vicino alla capanna dei muratori, lì si vede la buca vera nel villaggio. Non scavo a caso in piazza.";}
  else if(local){reply=a.id==="capo"?capoReply(text):agentReply(a,text);}
  else{try{var r=await fetch(BRAIN+"/chat",{method:"POST",headers:{"Content-Type":"application/json"},signal:(AbortSignal.timeout?AbortSignal.timeout(45000):undefined),body:JSON.stringify({agent:a.name,message:text})});var d=await r.json().catch(function(){return{};});reply=r.ok&&d.text?d.text:(d.error||"Cervello non risponde, riprova.");}catch(e){reply="Cervello non raggiungibile, riprova tra poco.";}}
  var theirs=pushChat(a.id,reply,{transient:false});showTransient([mine,theirs]);speak(reply,false,PITCH[a.id]);
