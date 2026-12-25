@@ -480,7 +480,7 @@ var state={
   trainingIdx:0,world:null
 };
 var STORE_KEY="casa-bot:v2";
-var BUILD="2026-12-25-32";
+var BUILD="2026-12-25-33";
 function loadSaved(){
   try{
     var raw=window.localStorage.getItem(STORE_KEY);
@@ -3694,10 +3694,14 @@ function maybeGraveCrimeEvent(){
 applyGraveCrimeState();
 function startDigging(a){
   if(typeof hasOpenTask==="function"&&hasOpenTask())return false;
-  if(lifeState.workHold||a.status==="working")returnToVillage("life");
-  startDigging(a);
-  if(typeof digHole!=="undefined")digHole.visible=true;
+  if(commute.active||commute.waiting)cancelCommute();
+  capoInCar=false;lifeState.workHold=false;
+  agents.forEach(function(x){if(x.status!=="stopped"){x.status="waiting";x.prevStatus="working";if(x!==a)chooseActivity(x);}});
   setView("village",false);
+  if(commute.active||commute.waiting)cancelCommute();
+  capoInCar=false;
+  assignActivity(a,"scava",{reason:"posto terra muratori"});
+  if(typeof digHole!=="undefined")digHole.visible=true;
   cam.target.set(-3.8,0.4,-4.8);cam.radius=11;userZoomed=true;applyCamera();
   window.scrollTo({top:0,behavior:"smooth"});
   refreshAll();saveSaved();return true;
