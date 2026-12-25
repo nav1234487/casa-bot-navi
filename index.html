@@ -479,7 +479,7 @@ var state={
   trainingIdx:0,world:null
 };
 var STORE_KEY="casa-bot:v2";
-var BUILD="2026-12-25-29";
+var BUILD="2026-12-25-30";
 function loadSaved(){
   try{
     var raw=window.localStorage.getItem(STORE_KEY);
@@ -502,7 +502,7 @@ function loadSaved(){
     }).filter(function(m){return m.text;});
     if(d.chatWith&&agentById(d.chatWith))state.chatWith=d.chatWith;
     if(d.settings)state.settings={listen:d.settings.listen!==false,voice:d.settings.voice!==false};
-    if(Array.isArray(d.tasks))state.tasks=d.tasks;
+    if(Array.isArray(d.tasks))state.tasks=d.tasks.filter(function(t){return !(/scav|bucc?a/i.test(t.title||"")&&t.status==="errore");});
     if(Array.isArray(d.answers))state.answers=d.answers;
     if(Array.isArray(d.domani))state.domani=d.domani;
     if(Array.isArray(d.diary))state.diary=d.diary.slice(0,80);
@@ -4877,6 +4877,7 @@ $("taskBtn").addEventListener("click",function(){
   var sources=$("sourceInput").value.split("\n").map(function(s){return s.trim();})
     .filter(function(s){return s.length>0;});
   $("taskInput").value="";$("sourceInput").value="";
+  if(/scav|bucc?a/i.test(title)){var capo=agentById("capo");assignActivity(capo,"scava",{reason:"posto terra muratori"});pushChat("capo","Perché devo scavare, navi? Va bene, vado nel posto terra vicino alla capanna dei muratori: guarda il villaggio, lì si vede la buca vera. Non è un compito in ufficio.",{unread:true});openSection("secMessaggi");refreshAll();saveSaved();return;}
   createTask(title,sources);
   pushChat("capo","Ricevuto, navi. Divido «"+title+"»: Cercatore cerca, Costruttore costruisce, Controllore trova i buchi e li fa rilavorare, Memoria salva. Tutti in ufficio, guarda i passi in Compiti dati.",{unread:true});
   openSection("secCompiti");
