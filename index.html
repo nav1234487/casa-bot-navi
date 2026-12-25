@@ -29,6 +29,7 @@
     box-shadow:0 2px 10px rgba(90,50,10,.2);max-width:40vw}
   .titlebox h1{margin:0;font-size:14px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .titlebox p{margin:1px 0 0;font-size:9.5px;color:#7a6a55;line-height:1.2}
+  .buildTag{display:block;font-size:8px;font-weight:800;color:#9a7b4f;letter-spacing:.04em}
   header .btn{padding:7px 10px;font-size:11.5px;min-height:36px}
   .spacer{flex:1}
   .btn{white-space:nowrap;pointer-events:auto;border:0;cursor:pointer;background:#17323b;color:#fff;border-radius:999px;
@@ -239,7 +240,7 @@
   <header>
     <div class="titlebox">
       <h1 id="officeName">Casa Bot</h1>
-      <p>Solo su questo telefono: chi apre il link parte da zero.</p>
+      <p>Solo su questo telefono: chi apre il link parte da zero.</p><span class="buildTag" id="buildTag"></span>
     </div>
     <div class="spacer"></div>
     <button class="btn light" id="renameBtn" type="button">Nome</button>
@@ -476,6 +477,7 @@ var state={
   trainingIdx:0,world:null
 };
 var STORE_KEY="casa-bot:v2";
+var BUILD="2026-12-25-2";
 function loadSaved(){
   try{
     var raw=window.localStorage.getItem(STORE_KEY);
@@ -596,7 +598,7 @@ function sph(r,color,x,y,z,parent,rough){
 
 /* villaggio: sole, nuvole, prato, strade, piazzetta */
 var sunBall=new THREE.Mesh(new THREE.SphereGeometry(1.5,24,18),
-  new THREE.MeshBasicMaterial({color:0xffd95e}));
+  new THREE.MeshBasicMaterial({color:0xffd95e,transparent:true}));
 sunBall.position.set(-15,7.5,-22);villageGroup.add(sunBall);
 var clouds=[],cloudMats=[],foliageMats=[],lampMats=[];
 function cloud(x,y,z,s){
@@ -1749,7 +1751,7 @@ function placeTags(){
   function anchor(p){
     p.head.getWorldPosition(p.headWorld);
     projV.copy(p.headWorld);
-    projV.y+=p.umbrellaOpen?0.82:0.42;
+    projV.y+=(p.umbrellaOpen?0.82:0.42)*((p.group&&p.group.scale.y)||1);
     projV.project(camera);
     if(projV.z>=1)return null;
     var x=(projV.x*0.5+0.5)*w,y=(-projV.y*0.5+0.5)*h;
@@ -1773,24 +1775,24 @@ function placeTags(){
   });
   function clampXY(it,x,y){
     return [Math.max(it.tw/2+2,Math.min(w-it.tw/2-2,x)),
-            Math.max(44+it.th,Math.min(h-54,y))];
+            Math.max(44+it.th,Math.min(h-88,y))];
   }
   /* Cartelli attaccati alla testa: si possono spostare solo di poco
      (max ~56px di lato, ~40px in alto) per non sovrapporsi quando gli
      agenti sono vicini. Se l'unico posto libero fosse lontano, il
      cartello si nasconde invece di finire ai bordi detached. */
   var offsets=[];
-  for(var dy=-40;dy<=4;dy+=8)
+  for(var dy=-68;dy<=4;dy+=8)
     for(var dx=-56;dx<=56;dx+=11)
       offsets.push([dx,dy]);
-  items.sort(function(p,q){return (p.y-q.y)||(p.x-q.x);});
+  items.sort(function(p,q){var ps=(selected===p.a?0:p.a.parents?2:1),qs=(selected===q.a?0:q.a.parents?2:1);return (ps-qs)||(p.y-q.y)||(p.x-q.x);});
   var placed=[];
   items.forEach(function(it){
-    var best=null,bestScore=Infinity;
+    var best=null,bestScore=Infinity,bestOverlap=0;
     for(var k=0;k<offsets.length;k++){
       var xy=clampXY(it,it.x+offsets[k][0],it.y+offsets[k][1]);
       var ddx=xy[0]-it.x,ddy=xy[1]-it.y;
-      if(Math.abs(ddx)>58||ddy<-44||ddy>8)continue;
+      if(Math.abs(ddx)>58||ddy<-72||ddy>8)continue;
       var overlap=0;
       for(var m=0;m<placed.length;m++){
         var P=placed[m];
@@ -1802,9 +1804,9 @@ function placeTags(){
         (ddy>0?ddy*4:0);
       if(it.a.tagDX!=null)
         score+=0.2*(Math.abs(ddx-it.a.tagDX)+Math.abs(ddy-it.a.tagDY));
-      if(score<bestScore){best=xy;bestScore=score;}
+      if(score<bestScore){best=xy;bestScore=score;bestOverlap=overlap;}
     }
-    if(!best){it.a.tag.style.display="none";it.a.tagDX=null;return;}
+    if(!best||bestOverlap>it.tw*it.th*0.35){it.a.tag.style.display="none";it.a.tagDX=null;return;}
     it.a.tagDX=best[0]-it.x;it.a.tagDY=best[1]-it.y;
     it.x=best[0];it.y=best[1];
     placed.push(it);
@@ -2465,10 +2467,11 @@ function reasonText(a){
   return a.mood||"tranquillo";
 }
 function assignActivity(a,actId,opts){
+  if(lifeState.workHold||a.status==="working"||a.status==="stopped")return;
   opts=opts||{};
   var act=actById(actId);if(!act)return;
   if(a.life&&a.life.act.id!==actId){
-    a.recent.unshift(a.life.act.id);a.recent=a.recent.slice(0,4);
+    a.recent.unshift(a.life.act.id);a.recent=a.recent.slice(0,8);
   }
   a.life={act:act,spot:spotFor(a,act),phase:"walk",
     startedAt:Date.now(),with:opts.with||null,drove:false,
@@ -2513,7 +2516,7 @@ function maybeInvite(a,act){
   var partner=partnerOf(a)||crushOf(a);
   var candidates=[];
   if(act.partner){
-    if(!partner)return;
+    if(!partner||partner.agent.status==="stopped"||placeOf(partner.agent)!=="village")return;
     candidates=[partner.agent];
   }else{
     candidates=agents.filter(function(o){
@@ -2636,7 +2639,7 @@ function chooseActivity(a,opts){
   }).filter(function(x){return x.score>0;})
     .sort(function(x,y){return y.score-x.score;});
   if(!scored.length){assignActivity(a,"casa",opts);return;}
-  var top=scored.slice(0,3);
+  var top=scored.slice(0,6);
   var total=top.reduce(function(s,x){return s+x.score;},0);
   var r=Math.random()*total,chosen=top[0].act;
   for(var i=0;i<top.length;i++){
@@ -2851,16 +2854,18 @@ function applyWeatherVisuals(){
   sun.color.set(mixHex("#ffc98a","#ffa06a",Math.max(eveningAmt,nightAmt)));
   sunBall.material.color.set(mixHex(
     mixHex("#ffd95e","#f2ead8",nightAmt),"#d8dee2",cloudAmt*0.85));
+  sunBall.visible=cloudAmt<0.55&&rainAmt<=0.35&&snowAmt<=0.35;
+  sunBall.material.opacity=Math.max(0,1-cloudAmt*1.4);
   sunBall.position.y=7.5-3.3*eveningAmt+5.3*nightAmt;
   cloudMats.forEach(function(m){
     m.color.set(mixHex("#fff6e8","#8fa0ae",clamp01(cloudAmt*1.05)));
-    m.opacity=0.3+0.62*cloudAmt;
+    m.opacity=0.45+0.5*cloudAmt;
   });
-  clouds.forEach(function(c,i){c.visible=cloudAmt>0.06+i*0.2;});
-  rainPts.visible=rainAmt>0.03;
-  rainPts.material.opacity=0.85*rainAmt;
-  snowPts.visible=snowAmt>0.03;
-  snowPts.material.opacity=0.95*snowAmt;
+  clouds.forEach(function(c,i){c.visible=cloudAmt>0.18;});
+  rainPts.visible=rainAmt>0.35&&cloudAmt>=0.55;
+  rainPts.material.opacity=0.85*Math.max(0,(rainAmt-0.35)/0.65);
+  snowPts.visible=snowAmt>0.35&&cloudAmt>=0.55;
+  snowPts.material.opacity=0.95*Math.max(0,(snowAmt-0.35)/0.65);
   var residualSnow=lifeState.season==="inverno"
     ?clamp01((3-lifeState.temp)/4)*0.45:0;
   var snowGroundAmt=Math.max(snowAmt*0.92,residualSnow);
@@ -3052,7 +3057,6 @@ function advanceDay(){
     a.needs.energia=Math.max(4,a.needs.energia-58);
     a.needs.fame=Math.min(96,a.needs.fame+34);
     a.needs.sociale=Math.min(92,a.needs.sociale+16);
-    a.recent=[];
   });
   diaryAdd("🌅 Nuovo giorno nel villaggio: "+dateText()+
     (isWeekend()?" · fine settimana, attività diverse.":"."));
@@ -3064,7 +3068,7 @@ function advanceDay(){
   }else{
     applyWeatherVisuals();
   }
-  maybeBaby();
+  if(!lifeState.workHold)maybeBaby();
   if(!lifeState.workHold)agents.forEach(function(a){
     if(placeOf(a)==="village"&&a.status!=="stopped")chooseActivity(a);
   });
@@ -3188,7 +3192,7 @@ function serializeWorld(){
   });
   var needs={},recent={};
   agents.forEach(function(a){needs[a.id]=a.needs;recent[a.id]=a.recent;});
-  return {clockV:2,date:lifeState.date,minutes:lifeState.minutes,day:lifeState.day,
+  return {clockV:3,date:lifeState.date,minutes:lifeState.minutes,day:lifeState.day,
     weather:lifeState.weather,temp:lifeState.temp,frontLeft:lifeState.frontLeft,
     weatherFrom:lifeState.weatherFrom,weatherBlend:lifeState.weatherBlend,
     weatherChangeLeft:lifeState.weatherChangeLeft,
@@ -3212,7 +3216,7 @@ function restoreWorld(){
   if(WEATHER[w.weather])lifeState.weather=w.weather;
   if(typeof w.temp==="number")lifeState.temp=w.temp;
   if(typeof w.frontLeft==="number")lifeState.frontLeft=w.frontLeft;
-  if(w.clockV===2){
+  if(w.clockV===2||w.clockV===3){
     lifeState.weatherFrom=WEATHER[w.weatherFrom]?w.weatherFrom:null;
     lifeState.weatherBlend=typeof w.weatherBlend==="number"
       ?Math.max(0,Math.min(1,w.weatherBlend)):1;
@@ -3224,6 +3228,17 @@ function restoreWorld(){
     lifeState.tempTo=typeof w.tempTo==="number"?w.tempTo:null;
     lifeState.puddleAmt=typeof w.puddleAmt==="number"
       ?Math.max(0,Math.min(1,w.puddleAmt)):(isRain()?1:0);
+    if(!lifeState.weatherFrom||lifeState.weatherFrom===lifeState.weather||
+       lifeState.weatherChangeLeft<=0||lifeState.weatherChangeTotal<=0){
+      lifeState.weatherFrom=null;lifeState.weatherBlend=1;
+      lifeState.weatherChangeLeft=0;lifeState.weatherChangeTotal=0;
+      lifeState.tempFrom=null;lifeState.tempTo=null;
+    }
+    if(lifeState.weather==="neve")lifeState.temp=Math.min(lifeState.temp,1);
+    if(lifeState.weather==="caldo")lifeState.temp=Math.max(lifeState.temp,27);
+    if(lifeState.weather==="pioggia"||lifeState.weather==="temporale")
+      lifeState.temp=Math.min(lifeState.temp,22);
+    if(lifeState.weather==="freddo")lifeState.temp=Math.min(lifeState.temp,8);
     lifeState.frontLeft=Math.max(lifeState.weatherChangeLeft+20,
       Math.min(420,lifeState.frontLeft));
     lifeState.speed=w.speed===8?8:1;
@@ -3238,9 +3253,9 @@ function restoreWorld(){
     lifeState.speed=1;
   }
   var nowMs=Date.now();
-  lifeState.nextSpontaneousAt=typeof w.nextSpontaneousAt==="number"&&
-      w.nextSpontaneousAt>nowMs&&w.nextSpontaneousAt<nowMs+600000
-    ?w.nextSpontaneousAt:nowMs+20000+Math.random()*20000;
+  lifeState.nextSpontaneousAt=Math.max(
+    typeof w.nextSpontaneousAt==="number"?w.nextSpontaneousAt:0,
+    nowMs+240000+Math.random()*120000);
   if(typeof w.lastSpontaneousKind==="number")
     lifeState.lastSpontaneousKind=w.lastSpontaneousKind;
   if(w.relations){
@@ -3257,7 +3272,7 @@ function restoreWorld(){
   }
   if(w.needs)agents.forEach(function(a){
     if(w.needs[a.id])a.needs=Object.assign(freshNeeds(a),w.needs[a.id]);
-    if(w.recent&&Array.isArray(w.recent[a.id]))a.recent=w.recent[a.id].slice(0,4);
+    if(w.recent&&Array.isArray(w.recent[a.id]))a.recent=w.recent[a.id].slice(0,8);
   });
   if(Array.isArray(w.children)){
     w.children.slice(0,3).forEach(function(c){
@@ -3267,6 +3282,15 @@ function restoreWorld(){
   }
 }
 
+function hasOpenTask(except){
+  return state.tasks.some(function(x){return x.status==="in corso"&&x!==except;});
+}
+function forceOffice(){
+  if(commute.active||commute.waiting)cancelCommute();
+  freezeLife();lifeState.workHold=true;
+  agents.forEach(function(a){a.status="working";a.prevStatus=null;});
+  setView("office");refreshAll();updateLifeUI();
+}
 function doWork(){
   if(commute.active||commute.waiting){
     if(commute.lifeTrip||commute.waiting)cancelCommute();
@@ -3274,10 +3298,7 @@ function doWork(){
   }
   var capo=agentById("capo");
   var capoWasFree=placeOf(capo)==="village"&&capo.status!=="stopped";
-  freezeLife();lifeState.workHold=true;
-  agents.forEach(function(a){
-    if(a.status!=="stopped"){a.status="working";a.prevStatus=null;}
-  });
+  forceOffice();
   if(false){
     diaryAdd("Lavoriamo: il Capo va in macchina da casa all'ufficio, gli altri ai loro posti.");
     refreshAll();saveSaved();updateLifeUI();
@@ -3289,6 +3310,7 @@ function doWork(){
   refreshAll();saveSaved();updateLifeUI();
 }
 function returnToVillage(mode){
+  if(hasOpenTask()){forceOffice();return;}
   var capo=agentById("capo");
   var capoWasOffice=placeOf(capo)==="office";
   lifeState.workHold=false;
@@ -3319,8 +3341,8 @@ function returnToVillage(mode){
   }
 }
 function workAll(){doWork();}
-function freeAll(){if(!commute.active&&!commute.waiting)returnToVillage("life");}
-function trainAll(){if(!commute.active&&!commute.waiting)returnToVillage("train");}
+function freeAll(){if(hasOpenTask()){forceOffice();return;}if(!commute.active&&!commute.waiting)returnToVillage("life");}
+function trainAll(){if(hasOpenTask()){forceOffice();return;}if(!commute.active&&!commute.waiting)returnToVillage("train");}
 $("workBtn").addEventListener("click",workAll);
 $("freeBtn").addEventListener("click",freeAll);
 $("trainBtn").addEventListener("click",trainAll);
@@ -3395,7 +3417,9 @@ function refreshPanel(){
 }
 $("pToggle").addEventListener("click",function(){
   if(!selected||commute.active||commute.waiting)return;
-  if(selected.status==="stopped"){
+  if(hasOpenTask()){
+    selected.status="working";selected.prevStatus=null;setView("office");
+  }else if(selected.status==="stopped"){
     selected.status=selected.prevStatus&&selected.prevStatus!=="stopped"?selected.prevStatus:"waiting";
     if(placeOf(selected)!==view)setView(placeOf(selected));
   }else{
@@ -3444,17 +3468,50 @@ var STEP_DEFS=[
   {agent:"memoria",label:"Memoria salva la risposta finale"}
 ];
 var taskTimers={};
+function wantsDocument(title){
+  return /\bpdf\b|documento|file da scaricare|scheda stampabile|da stampare/i.test(title||"");
+}
+function judgeAnswer(ans,good){
+  var task=state.tasks.filter(function(x){return x.id===ans.taskId;})[0];
+  if(!task||task.prizeState!=="pending")return;
+  if(!good){
+    task.prizeState="zero";task.status="non approvato";
+    diaryAdd("Lavoro giudicato non buono da navi: zero premi per tutti, Controllore incluso.");
+    pushChat("capo","Navi, hai detto lavoro non buono: zero premi per tutti, anche Controllore. Nessuno si paga da solo.",{unread:true});
+    refreshAll();saveSaved();return;
+  }
+  task.prizeState="paid";task.status="completato";
+  var plan={costruttore:12,cercatore:8,controllore:6,capo:5,memoria:4};
+  Object.keys(plan).forEach(function(id){state.coins[id]=(state.coins[id]||0)+plan[id];});
+  state.medals.costruttore++;
+  diaryAdd("★ Lavoro buono confermato da navi: medaglia al Costruttore, monete differenziate Costruttore 12, Cercatore 8, Controllore 6, Capo 5, Memoria 4.");
+  if(!hasOpenTask())setView("village");
+  var bought=[];
+  agents.forEach(function(a){
+    var order={capo:["auto","casa","moto"],cercatore:["moto","casa","auto"],
+      costruttore:["casa","moto","auto"],controllore:["casa","auto","moto"],
+      memoria:["moto","auto","casa"]}[a.id];
+    for(var i=0;i<order.length;i++){
+      var item=SHOP.filter(function(x){return x.id===order[i];})[0];
+      if(item&&buyItem(a,item,{silent:true})){bought.push(a.name+": "+item.label);break;}
+    }
+  });
+  pushChat("capo","Grazie navi, lavoro buono: premi dati secondo il piano, tu non hai scelto il vincitore."+
+    (bought.length?" Adesso in villaggio si vede chi ha comprato: "+bought.join(", ")+".":" Stiamo risparmiando per la prossima cosa."),
+    {unread:true});
+  refreshAll();saveSaved();
+}
 function createTask(title,sources){
   var task={
     id:"t"+Date.now()+Math.floor(Math.random()*999),
     title:title,sources:sources||[],created:Date.now(),
-    status:"in corso",step:0,
+    status:"in corso",step:0,prizeState:"pending",wantsPdf:wantsDocument(title),
     steps:STEP_DEFS.map(function(s,i){
       return {agent:s.agent,label:s.label,state:i===0?"doing":"pending"};
     })
   };
   state.tasks.unshift(task);
-  doWork();agents.forEach(function(a){if(a.status!=="stopped")a.status="working";});setView("office");
+  forceOffice();
   diaryAdd("Nuovo lavoro al Capo: "+title);
   refreshAll();saveSaved();
   scheduleTask(task);
@@ -3467,13 +3524,16 @@ async function runTask(task){
   var r=await fetch(BRAIN+"/work",{method:"POST",headers:{"Content-Type":"application/json"},signal:(AbortSignal.timeout?AbortSignal.timeout(90000):undefined),body:JSON.stringify({job:task.title+(task.sources&&task.sources.length?"\nFonti inserite da navi:\n"+task.sources.join("\n"):"")})});
   var d=await r.json().catch(function(){return{};});
   if(!r.ok||!d.deliverable||d.deliverable.length<40)throw new Error(d.error||"Lavoro non consegnato");
-  var ansId="a"+Date.now();state.answers.unshift({id:ansId,title:task.title,text:d.deliverable,sources:task.sources||[],created:Date.now()});
-  saveSaved();var chk=JSON.parse(localStorage.getItem(STORE_KEY)||"{}");if(!(chk.answers||[]).some(function(x){return x.id===ansId;}))throw new Error("Salvataggio non riuscito");task.steps.forEach(function(x){x.state="done";});task.step=task.steps.length;task.status="completato";
-  var ids=["capo","cercatore","costruttore","controllore","memoria"];var h=0;for(var i=0;i<task.title.length;i++)h+=task.title.charCodeAt(i);var best=ids[h%5];ids.forEach(function(id){if(id===best)awardMedal(agentById(id),"miglior contributo — «"+task.title+"»");else state.coins[id]=(state.coins[id]||0)+5;});
-  saveSaved();var chk2=JSON.parse(localStorage.getItem(STORE_KEY)||"{}");if(!(chk2.tasks||[]).some(function(x){return x.id===task.id&&x.status==="completato";}))throw new Error("Salvataggio premi non riuscito");diaryAdd("Lavoro vero consegnato e salvato: "+task.title);agents.forEach(function(a){var owned=state.purchases[a.id]||{};SHOP.forEach(function(item){if(!owned[item.id]&&(state.coins[a.id]||0)>=item.price&&Math.random()<0.7)buyItem(a,item);});});
-  pushChat("capo","Fatto, navi: lavoro consegnato in Salvati. Premio migliore a chi ha contribuito di più, altri poche monete.",{unread:true});
-  if(!state.tasks.some(function(x){return x.status==="in corso"&&x!==task;}))returnToVillage("life");
- }catch(e){task.status="errore";task.steps.forEach(function(x){if(x.state==="doing")x.state="pending";});pushChat("capo","Navi, lavoro NON completato: "+e.message+". Nessun premio dato.",{unread:true});returnToVillage("life");}
+  var deliverable=d.deliverable;
+  if(!task.wantsPdf)deliverable=deliverable.split("\n").filter(function(l){
+    return !/scarica(r|re)? (il )?pdf|pdf da scaricare|download/i.test(l);}).join("\n");
+  var ansId="a"+Date.now();state.answers.unshift({id:ansId,taskId:task.id,title:task.title,text:deliverable,sources:task.sources||[],created:Date.now(),wantsPdf:!!task.wantsPdf});
+  task.steps.forEach(function(x){x.state="done";});task.step=task.steps.length;task.status="da confermare";task.prizeState="pending";
+  saveSaved();var chk=JSON.parse(localStorage.getItem(STORE_KEY)||"{}");if(!(chk.answers||[]).some(function(x){return x.id===ansId;}))throw new Error("Salvataggio non riuscito");
+  diaryAdd("Lavoro consegnato e salvato, premi in attesa del giudizio di navi: "+task.title);
+  pushChat("capo","Fatto, navi: lavoro consegnato in Salvati. Guardalo tu: se è buono premi differenziati, se non va bene zero per tutti. Tu giudichi solo il lavoro, non il vincitore.",{unread:true});
+  if(!hasOpenTask(task))returnToVillage("life");
+ }catch(e){task.status="errore";task.prizeState="zero";task.steps.forEach(function(x){if(x.state==="doing")x.state="pending";});pushChat("capo","Navi, lavoro NON completato: "+e.message+". Nessun premio dato.",{unread:true});if(!hasOpenTask(task))returnToVillage("life");else forceOffice();}
  refreshAll();saveSaved();
 }
 $("taskBtn").addEventListener("click",function(){
@@ -3535,7 +3595,7 @@ function renderTasks(){
   state.tasks.forEach(function(task){
     var item=el("div","item");
     item.appendChild(el("h3",null,task.title));
-    item.appendChild(el("p","meta",fmtDate(task.created)+" · "+(task.status==="completato"?"Completato ✓":"In corso in ufficio…")));
+    item.appendChild(el("p","meta",fmtDate(task.created)+" · "+(task.status==="completato"?"Completato ✓":task.status==="da confermare"?"Da confermare: guardalo in Salvati":task.status==="non approvato"?"Non approvato · zero premi":task.status==="interrotto"?"Interrotto · nessun premio":task.status==="errore"?"Errore · nessun premio":"In corso in ufficio…")));
     var ul=el("ul","steps");
     task.steps.forEach(function(s){
       var mark=s.state==="done"?"✓ ":s.state==="doing"?"▶ ":"· ";
@@ -3546,7 +3606,7 @@ function renderTasks(){
       item.appendChild(el("p",null,"Fonti inserite da te: "+task.sources.join(" · ")));
     var row=el("div","smallRow");
     var del=el("button","smallBtn danger","Elimina compito");
-    del.type="button";
+    del.type="button";del.disabled=task.status==="in corso"||task.prizeState==="pending";
     del.addEventListener("click",function(){
       state.tasks=state.tasks.filter(function(t){return t.id!==task.id;});
       refreshAll();saveSaved();
@@ -3577,11 +3637,26 @@ function renderAnswers(){
       }else copy.textContent="Copia non disponibile";
     });
     var del=el("button","smallBtn danger","Elimina");del.type="button";
+    var pendingTask=state.tasks.filter(function(x){return x.id===ans.taskId;})[0];
+    del.disabled=!!(pendingTask&&pendingTask.prizeState==="pending");
     del.addEventListener("click",function(){
       state.answers=state.answers.filter(function(a){return a.id!==ans.id;});
       refreshAll();saveSaved();
     });
-    var pdf=el("button","smallBtn","Scarica PDF");pdf.type="button";pdf.addEventListener("click",function(){downloadPdf(ans);});row.appendChild(copy);row.appendChild(pdf);row.appendChild(del);item.appendChild(row);
+    row.appendChild(copy);
+    var task=state.tasks.filter(function(x){return x.id===ans.taskId;})[0];
+    if(task&&task.prizeState==="pending"){
+      var good=el("button","smallBtn","✓ Lavoro buono");good.type="button";
+      good.addEventListener("click",function(){judgeAnswer(ans,true);});
+      var bad=el("button","smallBtn danger","✗ Non va bene");bad.type="button";
+      bad.addEventListener("click",function(){judgeAnswer(ans,false);});
+      row.appendChild(good);row.appendChild(bad);
+    }
+    if(ans.wantsPdf||(!ans.taskId&&wantsDocument(ans.title))){
+      var pdf=el("button","smallBtn","Scarica PDF");pdf.type="button";
+      pdf.addEventListener("click",function(){downloadPdf(ans);});row.appendChild(pdf);
+    }
+    row.appendChild(del);item.appendChild(row);
     box.appendChild(item);
   });
 }
@@ -3634,11 +3709,11 @@ function renderMedals(){
   });
 }
 var SHOP=[
-  {id:"casa",label:"🏠 Casa più bella",price:30,
+  {id:"casa",label:"🏠 Casa più bella",price:25,
    thanks:"Ho comprato la casa più bella: arco di fiori, recinto e lampione. Guardala nel villaggio!"},
-  {id:"moto",label:"🏍️ Moto",price:50,
+  {id:"moto",label:"🏍️ Moto",price:40,
    thanks:"Ho comprato la moto con i premi: è parcheggiata vicino a casa mia nel villaggio!"},
-  {id:"auto",label:"🚗 Auto",price:120,
+  {id:"auto",label:"🚗 Auto",price:80,
    thanks:"Ho comprato l'auto con i premi: la trovi vicino a casa mia nel villaggio!"}
 ];
 function renderShop(){
@@ -3658,19 +3733,18 @@ function renderShop(){
       var has=!!owned[item.id];
       var label=item.label+" · "+item.price+"🪙";
       if(a.id==="capo"&&item.id==="auto")label="🚗 Auto più bella · "+item.price+"🪙";
-      var b=el("button","shopBtn"+(has?" owned":""),has?item.label+" ✓ comprata":label);
-      b.type="button";
-      b.disabled=has||(state.coins[a.id]||0)<item.price;
-      b.addEventListener("click",function(){buyItem(a,item);});
+      var b=el("span","shopBtn"+(has?" owned":""),
+        has?item.label+" ✓ comprata":label+" · risparmia "+Math.min(state.coins[a.id]||0,item.price)+"/"+item.price);
       btns.appendChild(b);
     });
     row.appendChild(btns);
     box.appendChild(row);
   });
 }
-function buyItem(a,item){
+function buyItem(a,item,opts){
+  opts=opts||{};
   var owned=state.purchases[a.id]||(state.purchases[a.id]={});
-  if(owned[item.id]||(state.coins[a.id]||0)<item.price)return;
+  if(owned[item.id]||(state.coins[a.id]||0)<item.price)return false;
   state.coins[a.id]-=item.price;
   owned[item.id]=true;
   applyPurchases();
@@ -3679,9 +3753,10 @@ function buyItem(a,item){
   var thanks=a.id==="capo"&&item.id==="auto"
     ?"Ho migliorato la mia auto con i premi: adesso è dorata. La vedi vicino al garage, pronta per andare in ufficio!"
     :item.thanks;
-  addMessage(a.id,a.id,"Navi, "+thanks.charAt(0).toLowerCase()+thanks.slice(1),
+  if(!opts.silent)addMessage(a.id,a.id,"Navi, "+thanks.charAt(0).toLowerCase()+thanks.slice(1),
     {transient:false,unread:true});
   refreshAll();saveSaved();
+  return true;
 }
 function renderDiary(){
   var box=$("diaryList");box.innerHTML="";
@@ -3790,10 +3865,17 @@ function showTransient(msgs){
 }
 function addMessage(agentId,from,text,opts){
   opts=opts||{};
+  var dup=state.chat.slice(-12).some(function(m){
+    return m.agent===agentId&&m.from===from&&m.text===text&&Date.now()-m.at<600000;});
+  if(dup)return state.chat[state.chat.length-1];
   var m={agent:agentId,from:from,text:text,at:Date.now(),unread:!!opts.unread};
   if($("secMessaggi").classList.contains("open"))m.unread=false;
   state.chat.push(m);
-  state.chat=state.chat.slice(-200);
+  if(state.chat.length>200){
+    var mine=state.chat.filter(function(x){return x.from==="me";});
+    var others=state.chat.filter(function(x){return x.from!=="me";}).slice(-Math.max(0,200-mine.length));
+    state.chat=mine.concat(others).sort(function(x,y){return x.at-y.at;});
+  }
   renderMessages();updateMsgBadge();saveSaved();
   if(opts.transient!==false)showTransient([m]);
   return m;
@@ -4008,7 +4090,7 @@ function capoReply(text){
   }
   if(/premio|premi|medagli/.test(t)){
     var nxt=nextInRotation();
-    return "I premi sono in rotazione equa: una medaglia per contributo vero. Il Controllore prende solo il suo premio, non tutti. Chi è avanti aspetta finché gli altri raggiungono. Prossimo premio a "+nxt.name+".";
+    return "Premi solo dopo che tu dici lavoro buono, navi. Piano differenziato deciso da Nav: Costruttore 12, Cercatore 8, Controllore 6, Capo 5, Memoria 4 monete e medaglia al Costruttore. Se il lavoro non va bene, zero per tutti, Controllore incluso. Tu non scegli il vincitore.";
   }
   if(/chi.*(lavor|fa)|stato|cosa fanno|vita/.test(t)){
     return dateText()+", ore "+clockText()+", "+weatherLabelText().toLowerCase()+
@@ -4064,7 +4146,7 @@ function agentReply(a,text){
     return "Sono "+a.name+": "+a.role.toLowerCase()+". "+doingText(a)+" Ho ★ "+state.medals[a.id]+" medaglie e "+state.trainings[a.id]+" allenamenti mentali.";
   if(/premio|premi|medagli/.test(t)){
     var nxt=nextInRotation();
-    return "I premi sono in rotazione equa: io, "+a.name+", ho ★ "+state.medals[a.id]+". Una medaglia per contributo vero, il Controllore non prende tutti i premi e chi è avanti aspetta. Prossimo premio a "+nxt.name+".";
+    return "Premi solo se navi dice lavoro buono: piano differenziato, zero per tutti se non va bene, Controllore incluso. Io, "+a.name+", ho ★ "+state.medals[a.id]+" medaglie.";
   }
   if(/allenament|allenatevi|allenarsi/.test(t)){
     trainAll();
@@ -4099,7 +4181,7 @@ function agentReply(a,text){
 }
 async function sendChat(text,viaVoice){
  lastInputWasVoice=!!viaVoice;var a=partner();var mine=pushChat("me",text,{transient:false});
- if(/crea|prepara|pdf|domande|quiz|lavoro/i.test(text)){createTask(text,[]);openSection("secCompiti");var rr="Ricevuto navi, lavoro vero in ufficio. Finito lo trovi in Salvati, con Scarica PDF.";var tt=pushChat(a.id,rr,{transient:false});showTransient([mine,tt]);speak(rr,false,PITCH[a.id]);return;} var local=/lavoriamo|tempo libero|allenatevi|clima|premi|medagli/i.test(text);
+ if(/crea|prepara|pdf|domande|quiz|lavoro/i.test(text)){createTask(text,[]);openSection("secCompiti");var rr="Ricevuto navi, lavoro vero in ufficio. Finito lo trovi in Salvati"+(wantsDocument(text)?", con Scarica PDF":"")+", poi giudichi tu se è buono.";var tt=pushChat(a.id,rr,{transient:false});showTransient([mine,tt]);speak(rr,false,PITCH[a.id]);return;} var local=/lavoriamo|tempo libero|allenatevi|clima|premi|medagli/i.test(text);
  var reply;
  if(local){reply=a.id==="capo"?capoReply(text):agentReply(a,text);}
  else{try{var r=await fetch(BRAIN+"/chat",{method:"POST",headers:{"Content-Type":"application/json"},signal:(AbortSignal.timeout?AbortSignal.timeout(45000):undefined),body:JSON.stringify({agent:a.name,message:text})});var d=await r.json().catch(function(){return{};});reply=r.ok&&d.text?d.text:(d.error||"Cervello non risponde, riprova.");}catch(e){reply="Cervello non raggiungibile, riprova tra poco.";}}
@@ -4189,7 +4271,7 @@ function animate(){
   }
   if(view==="village")clouds.forEach(function(c,i){
     if(!reduced)c.position.x+=dt*(0.14+0.45*windAmount())*(i%2?1:0.7);
-    if(c.position.x>17)c.position.x=-17;
+    if(c.position.x>11)c.position.x=-11;
   });
   if(view==="village"&&!reduced&&!lifeState.paused){
     [[rainPts,7.5,0.4],[snowPts,1.15,0.55]].forEach(function(cfg){
@@ -4456,6 +4538,10 @@ function animate(){
         a.arms[1].rotation.x=-0.25+Math.sin(ph*1.8+Math.PI)*0.15;
         a.body.rotation.z=Math.sin(ph*1.8)*0.03;
       }
+      if(Math.floor((t+i*3.7)/11)%4===3&&pose!=="dance"&&pose!=="exercise"&&pose!=="ball"){
+        a.arms[0].rotation.x=-0.18;a.arms[1].rotation.x=-0.18;
+        a.head.rotation.y=Math.sin(t*0.9+i)*0.45;a.body.rotation.z=0;
+      }
     }else if(seated){
       a.arms[0].rotation.x=-0.85;a.arms[1].rotation.x=-0.85;
       a.arms[0].rotation.z=0.16;a.arms[1].rotation.z=-0.16;
@@ -4546,27 +4632,24 @@ function animate(){
 
 /* avvio */
 $("officeName").textContent=state.officeName;
+$("buildTag").textContent="versione "+BUILD;
 var firstTime=!state.chat.length;
 if(firstTime)
   addMessage("capo","capo","Ciao navi, parlami quando vuoi: non solo a me, anche a Cercatore, Costruttore, Controllore e Memoria. Questo è il nostro mondo piccolo: maschi e femmine, bisogni, carattere, clima, stagioni, relazioni e famiglia. Decidiamo noi cosa fare e per quanto, restando sempre nel villaggio e senza toccare le tue cose personali. In ufficio andiamo solo quando ci chiami tu o ci dai un lavoro.",{transient:false});
 applyPurchases();
 /* Apertura: sempre vita vera in villaggio, ognuno con la sua attività.
    Solo un lavoro già in corso li tiene in ufficio finché finiscono. */
-var openTask=state.tasks.some(function(x){return x.status==="in corso";});
-if(openTask){
-  agents.forEach(function(a){a.status="working";a.prevStatus=null;});
-  lifeState.workHold=true;
-  view="office";setView("office");updateLifeUI();
-}else{
-  agents.forEach(function(a){a.status="waiting";a.prevStatus="working";});
-  initialLife();
-  view="village";setView("village");
-  updateLifeUI();
-}
+var staleTasks=state.tasks.filter(function(x){return x.status==="in corso";});
+staleTasks.forEach(function(task){task.status="interrotto";task.prizeState="zero";task.started=false;});
+if(staleTasks.length)diaryAdd("Lavoro vecchio interrotto alla riapertura: nessun premio, vita in villaggio ripresa.");
+agents.forEach(function(a){a.status="waiting";a.prevStatus="working";});
+initialLife();
+view="village";setView("village");
+updateLifeUI();
 refreshAll();
 setChatWith(state.chatWith,false,false);
 if(firstTime)showTransient(state.chat.slice(-1));else clearChatNow();
-state.tasks.forEach(function(task){if(task.status==="in corso"){task.status="interrotto";task.started=false;}});saveSaved();
+saveSaved();
 resize();
 animate();
 })();
