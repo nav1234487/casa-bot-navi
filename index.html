@@ -479,7 +479,7 @@ var state={
   trainingIdx:0,world:null
 };
 var STORE_KEY="casa-bot:v2";
-var BUILD="2026-12-25-28";
+var BUILD="2026-12-25-29";
 function loadSaved(){
   try{
     var raw=window.localStorage.getItem(STORE_KEY);
@@ -585,6 +585,8 @@ var fill=new THREE.DirectionalLight(0xcfe6ff,0.5);
 fill.position.set(8,9,12);scene.add(fill);
 
 var villageGroup=new THREE.Group();scene.add(villageGroup);
+var digHole=new THREE.Group();digHole.position.set(-3.8,0.02,-4.8);digHole.visible=false;villageGroup.add(digHole);
+(function(){var earth=new THREE.Mesh(new THREE.CylinderGeometry(0.62,0.72,0.08,24),new THREE.MeshStandardMaterial({color:0x6b4423,roughness:1}));earth.position.y=0.02;digHole.add(earth);var dark=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.3,0.1,24),new THREE.MeshStandardMaterial({color:0x1d1208,roughness:1}));dark.position.y=0.06;digHole.add(dark);for(var i=0;i<7;i++){var clod=new THREE.Mesh(new THREE.SphereGeometry(0.13,8,6),new THREE.MeshStandardMaterial({color:0x7a5230,roughness:1}));var ang=i/7*Math.PI*2;clod.position.set(Math.cos(ang)*0.68,0.08,Math.sin(ang)*0.68);clod.scale.y=0.55;digHole.add(clod);}var shovel=new THREE.Group();var handle=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,0.95,8),new THREE.MeshStandardMaterial({color:0x9a6a35}));handle.rotation.z=0.5;shovel.add(handle);var blade=new THREE.Mesh(new THREE.BoxGeometry(0.24,0.34,0.04),new THREE.MeshStandardMaterial({color:0xb8c0c8,metalness:0.6,roughness:0.35}));blade.position.set(0.28,-0.48,0);blade.rotation.z=0.5;shovel.add(blade);shovel.position.set(0.75,0.55,0.25);digHole.add(shovel);})();
 var officeGroup=new THREE.Group();scene.add(officeGroup);
 
 function mat(color,rough,metal){return new THREE.MeshStandardMaterial({color:color,roughness:rough==null?0.75:rough,metalness:metal||0});}
@@ -2911,6 +2913,9 @@ var ACTS=[
  {id:"bar",label:"Serata al bar con gli amici",short:"Bar",icon:"🍻",pose:"bar",cap:4,social:true,covered:true,
   needs:{divertimento:0.9,sociale:0.8,calma:0.3},
   desc:"Sta dentro il bar sul lato del villaggio: drink, chiacchiere e ballo piano, solo chi ne ha voglia."},
+ {id:"scava",label:"Scava nel posto terra dei muratori",short:"Scava",icon:"⛏️",pose:"garden",cap:1,outdoor:true,
+  needs:{movimento:0.8,casa:0.5},
+  desc:"Scava con la pala nel posto terra vicino alla capanna dei muratori: buca vera visibile nel villaggio."},
  {id:"macchina",label:"Giro in macchina nel villaggio",short:"Macchina",icon:"🚗",pose:"car",cap:1,only:"capo",outdoor:true,
   needs:{divertimento:0.6,casa:0.3},
   desc:"Controlla la macchina, fa un giro fino al cancello e torna a casa. Non esce dal villaggio."}
@@ -3110,6 +3115,9 @@ function spotFor(a,act){
       return {pos:bs.pos,face:bs.face,sit:true,covered:true,indoor:true,
         place:"dentro il bar",placeShort:"Bar"};
     }
+    case "scava":
+      if(typeof digHole!=="undefined")digHole.visible=true;
+      return {pos:[-3.8,-4.05],face:Math.PI,place:"nel posto terra vicino ai muratori",placeShort:"Terra"};
     case "macchina":
       return {pos:[0.68,-2.72],face:1.35,place:"accanto alla sua macchina",placeShort:"Macchina"};
     default:
@@ -3810,6 +3818,9 @@ function hourWeight(actId,h){
     case "appuntamento":return h>=16?(weekend?4.2:3):1.2;
     case "famiglia":return weekend?3.8:h>=18?3:1.4;
     case "bar":return h>=17&&h<22.5?4.2:0.03;
+    case "scava":
+      if(typeof digHole!=="undefined")digHole.visible=true;
+      return {pos:[-3.8,-4.05],face:Math.PI,place:"nel posto terra vicino ai muratori",placeShort:"Terra"};
     case "macchina":return h>=8&&h<20?1:0.12;
     default:return 1;
   }
@@ -5545,9 +5556,10 @@ function agentReply(a,text){
 }
 async function sendChat(text,viaVoice){
  lastInputWasVoice=!!viaVoice;var a=partner();var mine=pushChat("me",text,{transient:false});
- if(/crea|prepara|pdf|domande|quiz|lavoro/i.test(text)){createTask(text,[]);openSection("secCompiti");var rr="Ricevuto navi, lavoro vero in ufficio. Finito lo trovi in Salvati"+(wantsDocument(text)?", con Scarica PDF":"")+", poi giudichi tu se è buono.";var tt=pushChat(a.id,rr,{transient:false});showTransient([mine,tt]);speak(rr,false,PITCH[a.id]);return;} var local=/lavoriamo|tempo libero|allenatevi|clima|premi|medagli/i.test(text);
+ if(/crea|prepara|pdf|domande|quiz|lavoro/i.test(text)){createTask(text,[]);openSection("secCompiti");var rr="Ricevuto navi, lavoro vero in ufficio. Finito lo trovi in Salvati"+(wantsDocument(text)?", con Scarica PDF":"")+", poi giudichi tu se è buono.";var tt=pushChat(a.id,rr,{transient:false});showTransient([mine,tt]);speak(rr,false,PITCH[a.id]);return;} var local=/lavoriamo|tempo libero|allenatevi|clima|premi|medagli|scav|buca/i.test(text);
  var reply;
- if(local){reply=a.id==="capo"?capoReply(text):agentReply(a,text);}
+ if(/scav|buca/i.test(text)){assignActivity(a,"scava",{reason:"posto terra muratori"});reply="Perché devo scavare, navi? Va bene, vado nel posto terra vicino alla capanna dei muratori, lì si vede la buca vera nel villaggio. Non scavo a caso in piazza.";}
+ else if(local){reply=a.id==="capo"?capoReply(text):agentReply(a,text);}
  else{try{var r=await fetch(BRAIN+"/chat",{method:"POST",headers:{"Content-Type":"application/json"},signal:(AbortSignal.timeout?AbortSignal.timeout(45000):undefined),body:JSON.stringify({agent:a.name,message:text})});var d=await r.json().catch(function(){return{};});reply=r.ok&&d.text?d.text:(d.error||"Cervello non risponde, riprova.");}catch(e){reply="Cervello non raggiungibile, riprova tra poco.";}}
  var theirs=pushChat(a.id,reply,{transient:false});showTransient([mine,theirs]);speak(reply,false,PITCH[a.id]);
 }
