@@ -477,7 +477,7 @@ var state={
   trainingIdx:0,world:null
 };
 var STORE_KEY="casa-bot:v2";
-var BUILD="2026-12-25-3";
+var BUILD="2026-12-25-4";
 function loadSaved(){
   try{
     var raw=window.localStorage.getItem(STORE_KEY);
@@ -2226,6 +2226,9 @@ var ACTS=[
  {id:"famiglia",label:"Tempo in famiglia",short:"Famiglia",icon:"👨‍👩‍👧",pose:"talk",cap:2,social:true,partner:true,covered:true,
   needs:{famiglia:1,sociale:0.5,calma:0.4},
   desc:"Tempo in famiglia nel villaggio: casa, tavolo e i suoi cari vicino."},
+ {id:"mezzo",label:"Usa le sue cose comprate",short:"Sue cose",icon:"🏍️",pose:"clean",cap:5,outdoor:true,
+  needs:{casa:0.8,divertimento:0.7,calma:0.3},
+  desc:"Usa e cura le cose comprate con i premi: moto, auto o casa più bella, nel villaggio."},
  {id:"macchina",label:"Giro in macchina nel villaggio",short:"Macchina",icon:"🚗",pose:"car",cap:1,only:"capo",outdoor:true,
   needs:{divertimento:0.6,casa:0.3},
   desc:"Controlla la macchina, fa un giro fino al cancello e torna a casa. Non esce dal villaggio."}
@@ -2254,6 +2257,7 @@ function actLabel(a,act){
   if(act.id==="esercizi")return EXERCISE_LABEL[a.id]||act.label;
   if(act.id==="cura"&&a.gender==="m")return "Barba, capelli e cura di sé";
   if(act.id==="caffe"&&a.id==="cercatore")return "Caffè e libro al tavolino";
+  if(act.id==="mezzo"){var ow=(state.purchases&&state.purchases[a.id])||{};return ow.auto?"Cura e usa la sua auto":ow.moto?"Cura e usa la sua moto":"Gode la sua casa più bella";}
   return act.label;
 }
 function actShort(a,act){
@@ -2411,6 +2415,11 @@ function spotFor(a,act){
       return {pos:chosenFm,face:0.2,sit:true,covered:true,
         place:"al tavolo in famiglia",placeShort:"Famiglia"};
     }
+    case "mezzo":{
+      var ow3=(state.purchases&&state.purchases[a.id])||{};
+      var veh=ow3.auto&&a.upAuto?a.upAuto:ow3.moto&&a.upMoto?a.upMoto:null;
+      if(veh)return {pos:[veh.position.x+0.85,veh.position.z+0.35],face:-1.2,place:"accanto alle sue cose comprate",placeShort:"Sue cose"};
+      return {pos:homeFront(a,2.0,0.2),face:a.rot,place:"davanti alla sua casa più bella",placeShort:"Casa"};}
     case "macchina":
       return {pos:[0.68,-2.72],face:1.35,place:"accanto alla sua macchina",placeShort:"Macchina"};
     default:
@@ -2608,6 +2617,7 @@ function activityScore(a,act){
   if(act.id==="colazione"&&lifeState.minutes/60>=11)return 0;
   if(act.id==="ombra"&&!isHot())return 0;
   if(act.partner&&!partnerOf(a)&&!crushOf(a))return 0;
+  if(act.id==="mezzo"){var ow2=(state.purchases&&state.purchases[a.id])||{};if(!ow2.casa&&!ow2.moto&&!ow2.auto)return 0;}
   if(act.id==="famiglia"&&!partnerOf(a)&&!children.length)return 0;
   var same=agents.filter(function(o){
     return o!==a&&o.life&&o.life.act.id===act.id;}).length;
@@ -3486,16 +3496,7 @@ function judgeAnswer(ans,good){
   state.medals.costruttore++;
   diaryAdd("★ Lavoro buono confermato da navi: medaglia al Costruttore, monete differenziate Costruttore 12, Cercatore 8, Controllore 6, Capo 5, Memoria 4.");
   if(!hasOpenTask())setView("village");
-  var bought=[];
-  agents.forEach(function(a){
-    var order={capo:["auto","casa","moto"],cercatore:["moto","casa","auto"],
-      costruttore:["casa","moto","auto"],controllore:["casa","auto","moto"],
-      memoria:["moto","auto","casa"]}[a.id];
-    for(var i=0;i<order.length;i++){
-      var item=SHOP.filter(function(x){return x.id===order[i];})[0];
-      if(item&&buyItem(a,item,{silent:true})){bought.push(a.name+": "+item.label);break;}
-    }
-  });
+  var bought=autoSpend();
   pushChat("capo","Grazie navi, lavoro buono: premi dati secondo il piano, tu non hai scelto il vincitore."+
     (bought.length?" Adesso in villaggio si vede chi ha comprato: "+bought.join(", ")+".":" Stiamo risparmiando per la prossima cosa."),
     {unread:true});
@@ -3734,12 +3735,28 @@ function renderShop(){
       var label=item.label+" · "+item.price+"🪙";
       if(a.id==="capo"&&item.id==="auto")label="🚗 Auto più bella · "+item.price+"🪙";
       var b=el("span","shopBtn"+(has?" owned":""),
-        has?item.label+" ✓ comprata":label+" · risparmia "+Math.min(state.coins[a.id]||0,item.price)+"/"+item.price);
+        has?item.label+" ✓ comprata, si vede in villaggio":label+" · risparmia "+Math.min(state.coins[a.id]||0,item.price)+"/"+item.price);
       btns.appendChild(b);
     });
     row.appendChild(btns);
     box.appendChild(row);
   });
+}
+function autoSpend(){
+  var bought=[];
+  agents.forEach(function(a){
+    var order={capo:["auto","casa","moto"],cercatore:["moto","casa","auto"],
+      costruttore:["casa","moto","auto"],controllore:["casa","auto","moto"],
+      memoria:["moto","auto","casa"]}[a.id];
+    var again=true;
+    while(again){again=false;
+      for(var i=0;i<order.length;i++){
+        var item=SHOP.filter(function(x){return x.id===order[i];})[0];
+        if(item&&buyItem(a,item,{silent:true})){bought.push(a.name+": "+item.label);again=true;}
+      }
+    }
+  });
+  return bought;
 }
 function buyItem(a,item,opts){
   opts=opts||{};
@@ -4644,6 +4661,8 @@ staleTasks.forEach(function(task){task.status="interrotto";task.prizeState="zero
 if(staleTasks.length)diaryAdd("Lavoro vecchio interrotto alla riapertura: nessun premio, vita in villaggio ripresa.");
 agents.forEach(function(a){a.status="waiting";a.prevStatus="working";});
 initialLife();
+var boughtStart=autoSpend();
+if(boughtStart.length)pushChat("capo","Navi, con le monete già guadagnate abbiamo comprato da soli: "+boughtStart.join(", ")+". Guardaci in villaggio: le usiamo e le curiamo.",{unread:true});
 view="village";setView("village");
 updateLifeUI();
 refreshAll();
