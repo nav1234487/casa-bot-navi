@@ -478,7 +478,7 @@ var state={
   trainingIdx:0,world:null
 };
 var STORE_KEY="casa-bot:v2";
-var BUILD="2026-12-25-12";
+var BUILD="2026-12-25-13";
 function loadSaved(){
   try{
     var raw=window.localStorage.getItem(STORE_KEY);
@@ -783,8 +783,8 @@ function house(agent){
   });
   var side=agent.house[0]<0?-1:1;
   cyl(0.04,0.05,1.0,0x7a5230,side*1.05,0.5,1.3,grp,10);
-  box(1.22,0.44,0.06,0x8a5a33,side*1.05,1.16,1.3,grp,0.85);
-  var sign=new THREE.Mesh(new THREE.PlaneGeometry(1.16,0.39),
+  box(0.92,0.34,0.06,0x8a5a33,side*1.05,1.16,1.3,grp,0.85);
+  var sign=new THREE.Mesh(new THREE.PlaneGeometry(0.88,0.3),
     new THREE.MeshStandardMaterial({map:signTexture(agent),roughness:0.8}));
   sign.position.set(side*1.05,1.16,1.34);grp.add(sign);
   /* ogni casa diversa: tendina colore suo, cartello grande, oggetto suo davanti */
@@ -1278,7 +1278,7 @@ var steamPuffs=[];
   });
   box(4.05,0.09,0.28,0x9a6b43,-2.65,2.18,4.35,villageGroup,0.85);
   box(4.05,0.09,0.28,0x9a6b43,-2.65,2.18,7.05,villageGroup,0.85);
-  for(var px=0;px<7;px++)box(0.16,0.07,2.85,0xb98a5a,-4.35+px*0.57,2.28,5.7,villageGroup,0.9);
+  for(var px=0;px<3;px++)box(0.12,0.06,2.85,0xb98a5a,-4.2+px*1.55,2.28,5.7,villageGroup,0.9);
   var sofa2=new THREE.Group();sofa2.position.set(-1.05,0,6.65);sofa2.rotation.y=-0.5;villageGroup.add(sofa2);
   box(1.5,0.42,0.66,0xe87ab0,0,0.32,0,sofa2,0.95);
   box(1.5,0.75,0.2,0xc95b93,0,0.76,-0.3,sofa2,0.95);
@@ -1544,21 +1544,21 @@ function carAtDistance(d){
 /* vicini del villaggio: amici fuori dal lavoro, in ufficio lavorano solo i cinque */
 var neighbors=[
  {id:"rosa",name:"Nonna Rosa",gender:"f",coat:0x9c4a72,light:0xf6c6da,shirt:0xe87ab0,skin:0xe8b48c,hair:0xe8e2d8,kind:"market",
-  pos:[-4.45,1.55],face:1.1,symbol:"👋",house:[-6.9,3.6],rot:0.35,wall:0xffe0ec,roof:0x9c4a72},
+  pos:[-4.45,1.55],face:1.1,symbol:"👋",house:[-8.7,3.6],rot:0.35,wall:0xffe0ec,roof:0x9c4a72},
  {id:"beppe",name:"Beppe",gender:"m",coat:0x5b4632,light:0xd8c49c,shirt:0x8a6d3b,skin:0xc98a5e,hair:0x4a3826,kind:"talk",
-  pos:[-3.05,6.45],face:-1.0,symbol:"💬",house:[-6.9,6.35],rot:0.3,wall:0xf3e3bd,roof:0x8a6d3b},
+  pos:[-3.05,6.45],face:-1.0,symbol:"💬",house:[-8.7,6.35],rot:0.3,wall:0xf3e3bd,roof:0x8a6d3b},
  {id:"sara",name:"Sara",gender:"f",coat:0xb84a32,light:0xffc4ae,shirt:0xff7a59,skin:0xf0c8a0,hair:0x2b1608,kind:"dance",
-  pos:[4.2,5.05],face:-0.7,symbol:"♪",house:[6.95,3.6],rot:-0.35,wall:0xffe3d3,roof:0xb84a32},
+  pos:[4.2,5.05],face:-0.7,symbol:"♪",house:[8.75,3.6],rot:-0.35,wall:0xffe3d3,roof:0xb84a32},
  {id:"luca",name:"Luca",gender:"m",coat:0x1f6f6a,light:0x9fd8d2,shirt:0x3aa6a0,skin:0xd99e6f,hair:0x171310,kind:"walk",
-  pos:[0.95,0.45],face:0,symbol:"👋",house:[6.95,6.35],rot:-0.3,wall:0xd7f2ee,roof:0x1f6f6a},
+  pos:[0.95,0.45],face:0,symbol:"👋",house:[8.75,6.35],rot:-0.3,wall:0xd7f2ee,roof:0x1f6f6a},
  {id:"anna",name:"Anna",gender:"f",coat:0x7a4fa3,light:0xe6d7ff,shirt:0x9b6dd6,skin:0xf0c8a0,hair:0x4a2c14,kind:"talk",
-  pos:[-4.1,-1.2],face:0.8,symbol:"👋",house:[-6.9,-3.8],rot:0.35,wall:0xe6d7ff,roof:0x7a4fa3},
+  pos:[-4.1,-1.2],face:0.8,symbol:"👋",house:[-8.7,-3.8],rot:0.35,wall:0xe6d7ff,roof:0x7a4fa3},
  {id:"marco",name:"Marco",gender:"m",coat:0x1f6f8b,light:0xbfe3f2,shirt:0x2f9ec4,skin:0xc98a5e,hair:0x171310,kind:"talk",
-  pos:[4.15,1.9],face:-0.8,symbol:"💬",house:[6.95,-3.8],rot:-0.35,wall:0xc7e8ff,roof:0x1f6f8b},
+  pos:[4.15,1.9],face:-0.8,symbol:"💬",house:[8.75,-3.8],rot:-0.35,wall:0xc7e8ff,roof:0x1f6f8b},
  {id:"giulia",name:"Giulia",gender:"f",coat:0xc2185b,light:0xffd6e8,shirt:0xe87ab0,skin:0xe8b48c,hair:0x2b1608,kind:"talk",
-  pos:[-1.8,2.6],face:0.4,symbol:"♪",house:[-3.6,-8.55],rot:0.12,wall:0xffd6e8,roof:0xc2185b},
+  pos:[-1.8,2.6],face:0.4,symbol:"♪",house:[-4.4,-10.6],rot:0.12,wall:0xffd6e8,roof:0xc2185b},
  {id:"omar",name:"Omar",gender:"m",coat:0x2e7d32,light:0xc8e6c9,shirt:0x43a047,skin:0xa96b42,hair:0x100d0b,kind:"talk",
-  pos:[2.2,-1.9],face:-0.4,symbol:"👋",house:[3.6,-8.55],rot:-0.12,wall:0xd9f2c7,roof:0x2e7d32},
+  pos:[2.2,-1.9],face:-0.4,symbol:"👋",house:[4.4,-10.6],rot:-0.12,wall:0xd9f2c7,roof:0x2e7d32},
  {id:"muratore1",name:"Muratore",gender:"m",coat:0xd97706,light:0xfde68a,shirt:0xf59e0b,skin:0xa96b42,hair:0x171310,kind:"builder",
   pos:[-1.8,-2.6],face:0.4,symbol:"🔨"},
  {id:"muratore2",name:"Muratore",gender:"f",coat:0xd97706,light:0xfde68a,shirt:0xf59e0b,skin:0xe8b48c,hair:0x2b1608,kind:"builder",
@@ -1618,8 +1618,8 @@ scaffoldSign.position.set(0,2.05,0.25);scaffold.add(scaffoldSign);
 var expansionHouses=[];
 (function(){
   var plots=[
-    {id:"nuova1",name:"Nuova casa",roleShort:"Famiglia",wall:0xc7e8ff,roof:0x2f6fd0,shirt:0x2f6fd0,house:[-6.9,-0.85],rot:0.35,scale:0.82},
-    {id:"nuova2",name:"Nuova casa",roleShort:"Famiglia",wall:0xffd6e8,roof:0xc2185b,shirt:0xe87ab0,house:[6.95,-0.8],rot:-0.35,scale:0.82},
+    {id:"nuova1",name:"Nuova casa",roleShort:"Famiglia",wall:0xc7e8ff,roof:0x2f6fd0,shirt:0x2f6fd0,house:[-8.7,-0.85],rot:0.35,scale:0.82},
+    {id:"nuova2",name:"Nuova casa",roleShort:"Famiglia",wall:0xffd6e8,roof:0xc2185b,shirt:0xe87ab0,house:[8.75,-0.8],rot:-0.35,scale:0.82},
     {id:"nuova3",name:"Nuova casa",roleShort:"Famiglia",wall:0xd9f2c7,roof:0x2e7d32,shirt:0x1e8a4f,house:[0,-8.75],rot:0,scale:0.82}
   ];
   plots.forEach(function(fake){
@@ -1646,13 +1646,13 @@ function applyExpansion(){
     h.grp.visible=i<level;
     h.plot.visible=i<level+1;
   });
-  var sx=1.34+level*0.22,sz=1.16+level*0.12;
+  var sx=1.72+level*0.2,sz=1.38+level*0.12;
   if(typeof grass!=="undefined"){grass.scale.x=sx;grass.scale.z=sz;}
   if(typeof islandBase!=="undefined"){islandBase.scale.x=sx;islandBase.scale.z=sz;}
   if(typeof snowGround!=="undefined"){snowGround.scale.x=sx;snowGround.scale.z=sz;}
   if(typeof VILLAGE_BOUNDS!=="undefined"){
-    VILLAGE_BOUNDS.x=4.95+level*1.9;
-    VILLAGE_BOUNDS.zMin=-6.6-level*1.1;
+    VILLAGE_BOUNDS.x=7.6+level*1.2;
+    VILLAGE_BOUNDS.zMin=-9.6-level*0.8;
   }
   window.__villageLevel=level;
   return level;
@@ -2005,7 +2005,7 @@ function fitRadius(){
   var aspect=w/Math.max(h,1);
   var halfFov=THREE.MathUtils.degToRad(camera.fov/2);
   var vl=window.__villageLevel||0;
-  var needW=view==="office"?12.4:13.8+vl*3.6,needH=view==="office"?9.2:(aspect>1.35?13.4:15.6)+vl*1.8;
+  var needW=view==="office"?12.4:19.5+vl*2.5,needH=view==="office"?9.2:(aspect>1.35?16.5:19)+vl*1.5;
   var rW=(needW/2)/(Math.tan(halfFov)*aspect);
   var rH=(needH/2)/Math.tan(halfFov);
   return THREE.MathUtils.clamp(Math.max(rW,rH),8.5,34);
