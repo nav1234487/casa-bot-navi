@@ -474,12 +474,12 @@ var state={
   tasks:[],answers:[],domani:[],diary:[],
   medals:{capo:0,cercatore:0,costruttore:0,controllore:0,memoria:0},
   coins:{capo:20,cercatore:20,costruttore:20,controllore:20,memoria:20},builderCoins:0,builderJobs:0,
-  purchases:{},constructionQueue:[],
+  purchases:{},constructionQueue:[],graveCrime:null,graveCrimeLastDay:-9999,
   trainings:{capo:0,cercatore:0,costruttore:0,controllore:0,memoria:0},
   trainingIdx:0,world:null
 };
 var STORE_KEY="casa-bot:v2";
-var BUILD="2026-12-25-17";
+var BUILD="2026-12-25-21";
 function loadSaved(){
   try{
     var raw=window.localStorage.getItem(STORE_KEY);
@@ -514,6 +514,8 @@ function loadSaved(){
       return q&&agentById(q.agentId)&&typeof q.itemId==="string";}).slice(0,12);
     if(typeof d.builderCoins==="number")state.builderCoins=d.builderCoins;
     if(typeof d.builderJobs==="number")state.builderJobs=d.builderJobs;
+    if(d.graveCrime&&typeof d.graveCrime==="object")state.graveCrime=d.graveCrime;
+    if(typeof d.graveCrimeLastDay==="number")state.graveCrimeLastDay=d.graveCrimeLastDay;
     if(d.trainings)agents.forEach(function(a){if(typeof d.trainings[a.id]==="number")state.trainings[a.id]=d.trainings[a.id];});
     if(typeof d.trainingIdx==="number")state.trainingIdx=d.trainingIdx;
     if(d.world&&typeof d.world==="object")state.world=d.world;
@@ -1621,7 +1623,11 @@ var neighbors=[
  {id:"muratore1",name:"Muratore",gender:"m",coat:0xd97706,light:0xfde68a,shirt:0xf59e0b,skin:0xa96b42,hair:0x171310,kind:"builder",
   pos:[-1.8,-2.6],face:0.4,symbol:"🔨"},
  {id:"muratore2",name:"Muratore",gender:"f",coat:0xd97706,light:0xfde68a,shirt:0xf59e0b,skin:0xe8b48c,hair:0x2b1608,kind:"builder",
-  pos:[1.9,2.9],face:-0.6,symbol:"🔨"}
+  pos:[1.9,2.9],face:-0.6,symbol:"🔨"},
+ {id:"carabiniere1",name:"Carabiniere Luca",gender:"m",coat:0x14264c,light:0x14264c,shirt:0x14264c,skin:0xd99e6f,hair:0x171310,kind:"carabiniere",
+  pos:[-6.9,-6.4],face:0.35,symbol:"🚔"},
+ {id:"carabiniere2",name:"Carabiniera Sara",gender:"f",coat:0x14264c,light:0x14264c,shirt:0x14264c,skin:0xe8b48c,hair:0x2b1608,kind:"carabiniere",
+  pos:[-6.2,-6.1],face:0.35,symbol:"🚔"}
 ];
 var construction={agentId:null,itemId:null,until:0,label:""};
 var constructionQueue=(state.constructionQueue||[]).slice();
@@ -1663,6 +1669,8 @@ neighbors.forEach(function(n,ni){
   n.scale=0.94;character(n);
   if(ni%5<3&&n.house)n.group.position.set(n.house[0],0,n.house[1]+0.2);
   else if(n.kind==="builder")n.group.position.set(-4.55+(ni%2)*0.7,0,-5.1);
+  else if(n.kind==="carabiniere"){n.outfitColor=0x14264c;
+    n.group.position.set(-7.25+(ni%2)*0.7,0,-7.45+(ni%2)*0.45);}
   else n.group.position.set(n.pos[0],0,n.pos[1]);
   n.group.rotation.y=n.face;n.faceY=n.face;
   var bc=document.createElement("canvas");bc.width=bc.height=128;
@@ -1677,6 +1685,16 @@ neighbors.forEach(function(n,ni){
   bubble.position.set(0.44,2.42,0);bubble.scale.set(0.34,0.34,1);
   bubble.visible=false; /* niente oggetti sulla testa dei vicini */
   n.group.add(bubble);n.bubble=bubble;
+  if(n.kind==="carabiniere"){
+    /* divisa blu, cappello con visiera, distintivo e fascia rossa */
+    cyl(0.24,0.26,0.16,0x14264c,0,2.2,0,n.group,18);
+    box(0.38,0.04,0.24,0x0d1933,0,2.13,0.27,n.group,0.55);
+    sph(0.055,0xf2b33d,0,2.22,0.25,n.group,0.35);
+    box(0.5,0.09,0.05,0xc0392b,0,1.28,0.31,n.group,0.6);
+    sph(0.07,0xf2b33d,-0.18,1.48,0.32,n.group,0.35);
+    box(0.52,0.09,0.36,0x0d1933,0,0.92,0,n.body,0.6);
+    box(0.16,0.2,0.04,0xf7efe0,0.42,1.05,0.34,n.body,0.8);
+  }
   if(n.kind==="builder"){
     cyl(0.21,0.24,0.13,0xfacc15,0,2.18,0,n.group,16);
     box(0.46,0.05,0.46,0xfacc15,0,2.12,0,n.group,0.6);
@@ -1702,6 +1720,135 @@ box(0.9,0.55,0.45,0x64748b,1.05,0.3,-0.25,hutUpgrades,0.7);
 var hutPool=cyl(0.55,0.58,0.24,0x29b6f6,-1.05,0.14,-0.3,hutUpgrades,24);
 var hutStar=sph(0.18,0xf2b33d,0,1.95,0,hutUpgrades,0.35);hutStar.scale.set(1,1.2,0.45);
 hutUpgrades.visible=false;
+/* BAR lato nord-est, mai davanti: edificio suo, interno vero */
+var barBuilding={house:[6.9,-7.3],houseShell:[],interior:null};
+(function buildBar(){
+  var grp=new THREE.Group();grp.position.set(6.9,0,-7.3);grp.rotation.y=-0.35;villageGroup.add(grp);
+  barBuilding.grp=grp;
+  var shell=barBuilding.houseShell;
+  shell.push(box(2.7,1.9,2.15,0xf3d9ae,0,0.95,0,grp,0.88));
+  shell.push(box(2.95,0.16,2.4,0x6b3f2a,0,1.98,0,grp,0.82));
+  var roof=new THREE.Mesh(new THREE.ConeGeometry(2.05,0.72,4),mat(0x8c3b2e,0.85));
+  roof.position.y=2.38;roof.rotation.y=Math.PI/4;roof.scale.z=0.78;
+  roof.castShadow=true;roof.receiveShadow=true;grp.add(roof);shell.push(roof);
+  shell.push(box(2.45,0.1,0.55,0x1e6b4f,0,1.48,1.22,grp,0.85));
+  shell.push(box(0.62,1.25,0.07,0x5b3a24,-0.72,0.72,1.1,grp,0.8));
+  [-0.05,0.72].forEach(function(x){
+    shell.push(box(0.58,0.62,0.06,0xffe9a8,x,1.08,1.1,grp,0.35));
+    shell.push(box(0.64,0.07,0.08,0x6b3f2a,x,1.42,1.12,grp,0.8));
+  });
+  var barSign=textSign("BAR 🍻",0.82,0.28,"#5b2d16");
+  barSign.position.set(0,1.72,1.18);grp.add(barSign);
+  barSign.traverse(function(o){if(o.isMesh)shell.push(o);});
+  cyl(0.16,0.13,0.34,0xc96f4a,1.18,0.17,1.05,grp,14);
+  sph(0.3,0x2f9e5f,1.18,0.58,1.05,grp,0.95);
+  var interior=new THREE.Group();grp.add(interior);barBuilding.interior=interior;
+  box(2.45,0.06,1.9,0x9a6b43,0,0.14,0,interior,0.9);
+  /* bancone, mensole e bottiglie dietro */
+  box(2.15,0.78,0.48,0x6b3f2a,0,0.52,-0.58,interior,0.82);
+  box(2.3,0.09,0.62,0xd9a45a,0,0.95,-0.58,interior,0.65);
+  [-0.75,-0.25,0.25,0.75].forEach(function(x){
+    cyl(0.07,0.055,0.2,0xf2b33d,x,1.09,-0.58,interior,14);
+    cyl(0.075,0.075,0.045,0xffffff,x,1.21,-0.58,interior,14);
+  });
+  [1.22,1.55].forEach(function(y){
+    box(2.1,0.06,0.24,0x7a5230,0,y,-0.92,interior,0.85);
+    var cols=[0x2e9e8f,0xd94f4f,0xf2b33d,0x7a4fa3,0x4cc9f0,0x4cb574,0xe87ab0,0xf28c28];
+    cols.forEach(function(c,i){
+      cyl(0.055,0.065,0.34,c,-0.9+i*0.26,y+0.2,-0.92,interior,10);
+      cyl(0.025,0.025,0.12,c,-0.9+i*0.26,y+0.42,-0.92,interior,8);
+    });
+  });
+  /* sgabelli al bancone e due tavolini */
+  [-0.75,-0.25,0.25,0.75].forEach(function(x){
+    cyl(0.21,0.21,0.09,0xb84a32,x,0.62,0.28,interior,18);
+    cyl(0.045,0.045,0.58,0x33454f,x,0.31,0.28,interior,10);
+    cyl(0.17,0.19,0.05,0x33454f,x,0.05,0.28,interior,16);
+  });
+  [-0.85,0.85].forEach(function(x){
+    cyl(0.34,0.34,0.06,0xf7efe0,x,0.72,0.72,interior,22);
+    cyl(0.045,0.045,0.68,0x6b3f2a,x,0.36,0.72,interior,10);
+    cyl(0.06,0.05,0.16,0xf2b33d,x-0.12,0.83,0.72,interior,12);
+    cyl(0.06,0.05,0.16,0xe87ab0,x+0.14,0.83,0.66,interior,12);
+  });
+  [-0.8,0,0.8].forEach(function(x){
+    sph(0.11,0xffd166,x,1.82,-0.15,interior,0.35);
+    cyl(0.015,0.015,0.28,0x33454f,x,1.98,-0.15,interior,6);
+  });
+  box(0.72,0.5,0.05,0x26313a,0.82,1.28,-0.98,interior,0.4);
+  interior.traverse(function(o){o.userData.interiorPart=true;});
+  interior.visible=false;
+})();
+/* CASERMA piccola lato nord-ovest, mai davanti */
+var casermaBuilding={house:[-6.9,-7.3],houseShell:[],interior:null};
+var carabinieriCar=null,carabinieriLightMats=[];
+(function buildCaserma(){
+  var grp=new THREE.Group();grp.position.set(-6.9,0,-7.3);grp.rotation.y=0.35;villageGroup.add(grp);
+  casermaBuilding.grp=grp;
+  var shell=casermaBuilding.houseShell;
+  shell.push(box(2.7,1.9,2.15,0xe8eef7,0,0.95,0,grp,0.88));
+  shell.push(box(2.95,0.16,2.4,0x14264c,0,1.98,0,grp,0.82));
+  var roof=new THREE.Mesh(new THREE.ConeGeometry(2.05,0.72,4),mat(0x1d3a6e,0.85));
+  roof.position.y=2.38;roof.rotation.y=Math.PI/4;roof.scale.z=0.78;
+  roof.castShadow=true;roof.receiveShadow=true;grp.add(roof);shell.push(roof);
+  shell.push(box(2.7,0.22,0.07,0xc0392b,0,1.52,1.1,grp,0.7));
+  shell.push(box(0.62,1.25,0.07,0x14264c,0.72,0.72,1.1,grp,0.65));
+  [-0.72,0.05].forEach(function(x){
+    shell.push(box(0.58,0.62,0.06,0xbfe3f2,x,1.08,1.1,grp,0.3));
+    shell.push(box(0.64,0.07,0.08,0x14264c,x,1.42,1.12,grp,0.7));
+  });
+  var sign=textSign("CASERMA",0.95,0.3,"#14264c");
+  sign.position.set(0,1.76,1.18);grp.add(sign);
+  sign.traverse(function(o){if(o.isMesh)shell.push(o);});
+  cyl(0.025,0.025,1.55,0x9aa5ad,-1.28,1.55,0.95,grp,8);
+  box(0.42,0.26,0.03,0x1e8a4f,-1.05,2.12,0.95,grp,0.8);
+  box(0.14,0.26,0.035,0xffffff,-0.91,2.12,0.95,grp,0.8);
+  box(0.14,0.26,0.035,0xd94f4f,-0.77,2.12,0.95,grp,0.8);
+  var interior=new THREE.Group();grp.add(interior);casermaBuilding.interior=interior;
+  box(2.45,0.06,1.9,0xb9c4d6,0,0.14,0,interior,0.9);
+  /* scrivanie, computer, radio, armadi, mappa */
+  [-0.62,0.35].forEach(function(x){
+    box(0.85,0.08,0.55,0x7a5230,x,0.72,-0.45,interior,0.8);
+    box(0.78,0.62,0.48,0x9a6b43,x,0.38,-0.45,interior,0.85);
+    box(0.44,0.32,0.05,0x22303a,x,1.02,-0.62,interior,0.4);
+    box(0.38,0.26,0.055,0x9fd8ef,x,1.02,-0.59,interior,0.3);
+    cyl(0.2,0.2,0.08,0x14264c,x,0.58,0.05,interior,16);
+    cyl(0.04,0.04,0.55,0x33454f,x,0.3,0.05,interior,8);
+  });
+  box(0.55,1.25,0.35,0x64748b,-1.0,0.78,-0.72,interior,0.7);
+  box(0.55,1.25,0.35,0x64748b,1.0,0.78,-0.72,interior,0.7);
+  box(0.9,0.62,0.04,0xf7efe0,-0.15,1.35,-0.98,interior,0.85);
+  box(0.65,0.08,0.045,0x4cc9f0,-0.15,1.42,-0.95,interior,0.7);
+  box(0.08,0.42,0.045,0xc0392b,-0.35,1.3,-0.95,interior,0.7);
+  sph(0.06,0xd94f4f,0.05,1.25,-0.94,interior,0.5);
+  /* panca attesa con sbarre leggere, niente violenza */
+  box(0.85,0.12,0.4,0x9a6b43,0.78,0.48,0.62,interior,0.85);
+  [-0.35,-0.12,0.12,0.35].forEach(function(dx){
+    cyl(0.025,0.025,1.05,0x9aa5ad,0.78+dx,0.95,0.88,interior,8);
+  });
+  box(0.9,0.06,0.06,0x64748b,0.78,1.48,0.88,interior,0.6);
+  box(0.42,0.3,0.28,0x26313a,-0.85,0.95,0.55,interior,0.6);
+  sph(0.05,0xd94f4f,-0.98,1.14,0.55,interior,0.4);
+  sph(0.05,0x4cb574,-0.72,1.14,0.55,interior,0.4);
+  interior.traverse(function(o){o.userData.interiorPart=true;});
+  interior.visible=false;
+  /* auto blu con fascia bianca e luce lampeggiante */
+  carabinieriCar=makeCar(0x174a9c,0.82);
+  carabinieriCar.position.set(-5.05,0,-6.45);carabinieriCar.rotation.y=0.55;
+  villageGroup.add(carabinieriCar);
+  [-0.51,0.51].forEach(function(x){
+    box(0.03,0.16,1.55,0xffffff,x,0.52,0,carabinieriCar,0.5);
+    box(0.035,0.07,1.55,0xc0392b,x,0.4,0,carabinieriCar,0.5);
+  });
+  box(0.72,0.09,0.28,0x22303a,0,1.72,-0.05,carabinieriCar,0.5);
+  [-0.2,0.2].forEach(function(x){
+    var lm=new THREE.MeshStandardMaterial({color:0x2f7bff,emissive:0x1d5cff,
+      emissiveIntensity:0.7,roughness:0.25});
+    var lamp=new THREE.Mesh(new THREE.SphereGeometry(0.13,16,12),lm);
+    lamp.position.set(x,1.84,-0.05);lamp.scale.y=0.72;carabinieriCar.add(lamp);
+    carabinieriLightMats.push(lm);
+  });
+})();
 var scaffold=new THREE.Group();scaffold.visible=false;villageGroup.add(scaffold);
 [-0.8,0.8].forEach(function(x){cyl(0.04,0.04,1.9,0x9aa5ad,x,0.95,0,scaffold,8);});
 box(1.75,0.08,0.45,0xd6b48a,0,1.25,0,scaffold,0.85);
@@ -2053,7 +2200,7 @@ function syncPresence(){
     a.group.visible=isHere(a);
     if(a.tag&&!a.group.visible)a.tag.style.display="none";
   });
-  neighbors.forEach(function(n){n.group.visible=view==="village";});
+  neighbors.forEach(function(n){n.group.visible=view==="village"&&!n.gone;if(n.tag&&n.gone)n.tag.style.display="none";});
   if(typeof children!=="undefined"&&children)children.forEach(function(c){
     c.group.visible=view==="village";
     if(c.tag&&view!=="village")c.tag.style.display="none";
@@ -2203,7 +2350,7 @@ var housesTransparent=false;
 $("housesBtn").addEventListener("click",function(){
   housesTransparent=!housesTransparent;
   this.textContent=housesTransparent?"🏠 Chiudi case":"🏠 Dentro case";
-  agents.concat(neighbors).concat(expansionHouses.map(function(h){return h.fake;})).forEach(function(a){
+  agents.concat(neighbors).concat(expansionHouses.map(function(h){return h.fake;})).concat([barBuilding,casermaBuilding]).forEach(function(a){
     if(a.interior)a.interior.visible=housesTransparent;
     if(a.houseShell)a.houseShell.forEach(function(m){
       m.material=m.material.clone();
@@ -2257,21 +2404,21 @@ function placeTags(){
     if(projV.z>=1)return null;
     var x=(projV.x*0.5+0.5)*w,y=(-projV.y*0.5+0.5)*h;
     if(x<-6||x>w+6||y<34||y>h+6)return null;
-    return {x:x,y:y};
+    return {x:x,y:y,dist:camera.position.distanceTo(p.headWorld)};
   }
   agents.forEach(function(a){
     if(!isHere(a)){a.tag.style.display="none";a.tagX=null;a.tagDX=null;return;}
     var an=anchor(a);
     if(!an){a.tag.style.display="none";a.tagX=null;a.tagDX=null;return;}
     a.tag.style.display="block";
-    items.push({a:a,x:an.x,y:an.y,
+    items.push({a:a,x:an.x,y:an.y,dist:an.dist,
       tw:a.tag.offsetWidth||58,th:a.tag.offsetHeight||16});
   });
   if(typeof children!=="undefined"&&children&&view==="village")children.forEach(function(c){
     var an=anchor(c);
     if(!an){c.tag.style.display="none";return;}
     c.tag.style.display="block";
-    items.push({a:c,x:an.x,y:an.y,
+    items.push({a:c,x:an.x,y:an.y,dist:an.dist,
       tw:c.tag.offsetWidth||48,th:c.tag.offsetHeight||15});
   });
   function clampXY(it,x,y){
@@ -2286,9 +2433,23 @@ function placeTags(){
   for(var dy=-68;dy<=4;dy+=8)
     for(var dx=-56;dx<=56;dx+=11)
       offsets.push([dx,dy]);
-  items.sort(function(p,q){var ps=(selected===p.a?0:p.a.parents?2:1),qs=(selected===q.a?0:q.a.parents?2:1);return (ps-qs)||(p.y-q.y)||(p.x-q.x);});
+  /* Priorità: selezionato, poi più vicini alla camera. In 360° le
+     targhette lontane si riducono e oltre soglia si nascondono, così
+     non coprono quelle vicine mentre il villaggio gira. */
+  items.sort(function(p,q){var ps=(selected===p.a?0:p.a.parents?2:1),qs=(selected===q.a?0:q.a.parents?2:1);return (ps-qs)||(p.dist-q.dist)||(p.y-q.y);});
+  var spinning=typeof spin360Left!=="undefined"&&spin360Left>0;
+  items.forEach(function(it,idx){
+    var sc=Math.max(0.6,Math.min(1,17/Math.max(1,it.dist)));
+    it.tw*=sc;it.th*=sc;
+    it.a.tag.style.transform="translate(-50%,-100%) scale("+sc.toFixed(2)+")";
+    it.a.tag.style.transformOrigin="50% 100%";
+    it.a.tag.style.opacity=selected===it.a?"1":String(Math.max(0.45,Math.min(1,20/Math.max(1,it.dist))));
+    it.a.tag.style.zIndex=selected===it.a?"9":String(Math.max(1,8-Math.round(it.dist/5)));
+    it.farHidden=selected!==it.a&&((spinning&&(it.dist>24||idx>=4))||it.dist>34);
+  });
   var placed=[];
   items.forEach(function(it){
+    if(it.farHidden){it.a.tag.style.display="none";it.a.tagDX=null;return;}
     var best=null,bestScore=Infinity,bestOverlap=0;
     for(var k=0;k<offsets.length;k++){
       var xy=clampXY(it,it.x+offsets[k][0],it.y+offsets[k][1]);
@@ -2307,7 +2468,7 @@ function placeTags(){
         score+=0.2*(Math.abs(ddx-it.a.tagDX)+Math.abs(ddy-it.a.tagDY));
       if(score<bestScore){best=xy;bestScore=score;bestOverlap=overlap;}
     }
-    if(!best||bestOverlap>it.tw*it.th*0.35){it.a.tag.style.display="none";it.a.tagDX=null;return;}
+    if(!best||bestOverlap>it.tw*it.th*(spinning?0.12:0.3)){it.a.tag.style.display="none";it.a.tagDX=null;return;}
     it.a.tagDX=best[0]-it.x;it.a.tagDY=best[1]-it.y;
     it.x=best[0];it.y=best[1];
     placed.push(it);
@@ -2730,6 +2891,9 @@ var ACTS=[
  {id:"mezzo",label:"Usa le sue cose comprate",short:"Sue cose",icon:"🏍️",pose:"clean",cap:5,outdoor:true,
   needs:{casa:0.8,divertimento:0.7,calma:0.3},
   desc:"Usa e cura le cose comprate con i premi: moto, auto o casa più bella, nel villaggio."},
+ {id:"bar",label:"Serata al bar con gli amici",short:"Bar",icon:"🍻",pose:"bar",cap:4,social:true,covered:true,
+  needs:{divertimento:0.9,sociale:0.8,calma:0.3},
+  desc:"Sta dentro il bar sul lato del villaggio: drink, chiacchiere e ballo piano, solo chi ne ha voglia."},
  {id:"macchina",label:"Giro in macchina nel villaggio",short:"Macchina",icon:"🚗",pose:"car",cap:1,only:"capo",outdoor:true,
   needs:{divertimento:0.6,casa:0.3},
   desc:"Controlla la macchina, fa un giro fino al cancello e torna a casa. Non esce dal villaggio."}
@@ -2921,6 +3085,11 @@ function spotFor(a,act){
       var veh=ow3.auto&&a.upAuto?a.upAuto:ow3.moto&&a.upMoto?a.upMoto:null;
       if(veh)return {pos:[Math.max(-7.2,Math.min(7.2,veh.position.x+(veh.position.x>0?-0.85:0.85))),veh.position.z+0.35],face:-1.2,place:"accanto alle sue cose comprate",placeShort:"Sue cose"};
       return {pos:homeFront(a,2.0,0.2),face:a.rot,place:"davanti alla sua casa più bella",placeShort:"Casa"};}
+    case "bar":{
+      var bs=barSeatFor(a);
+      return {pos:bs.pos,face:bs.face,sit:true,covered:true,indoor:true,
+        place:"dentro il bar",placeShort:"Bar"};
+    }
     case "macchina":
       return {pos:[0.68,-2.72],face:1.35,place:"accanto alla sua macchina",placeShort:"Macchina"};
     default:
@@ -2993,18 +3162,18 @@ function personalHour(p){
 }
 var COMMON_ACTS={colazione:1,spesa:1,vestiti:1,cucina:1,mangiare:1,caffe:1,
   ballo:1,palla:1,passeggiata:1,chiacchiere:1,cura:1,ombra:1,neve:1,
-  appuntamento:1,famiglia:1};
+  appuntamento:1,famiglia:1,bar:1};
 function agentInCommonZone(a){
   if(!a||!a.life||placeOf(a)!=="village")return false;
   if(COMMON_ACTS[a.life.act.id])return true;
   var z=a.life.spot&&a.life.spot.placeShort;
   return ["Piazza","Pista","Mercato","Caffè","Tavolo","Famiglia","Divano",
-    "Amaca","Relax","Specchio","Panchina","Neve","Insieme"].indexOf(z)>=0;
+    "Amaca","Relax","Specchio","Panchina","Neve","Insieme","Bar"].indexOf(z)>=0;
 }
 function neighborInCommonZone(n){
   if(!n||!n.plan)return false;
   if(n.kind==="builder"&&construction.agentId&&construction.until>Date.now())return false;
-  return n.plan.act!=="home"&&n.plan.act!=="garden";
+  return n.plan.act!=="home"&&n.plan.act!=="garden"&&n.plan.act!=="caserma";
 }
 function commonZoneCount(except){
   var total=agents.length+neighbors.length;
@@ -3024,7 +3193,8 @@ function festaParticipants(){
   var people=agents.concat(neighbors).map(function(p){
     var desire=personSeed(p,"festa-voglia")*0.72;
     if(p.needs)desire+=(p.needs.sociale/100)*0.18+(p.familyDesire||0)*0.1;
-    if(p.kind==="dance")desire+=0.15;
+    if(p.kind==="carabiniere")desire-=2;
+    else if(p.kind==="dance")desire+=0.15;
     else if(p.kind==="talk")desire+=0.08;
     else if(p.kind==="builder")desire+=0.03;
     return {p:p,desire:desire};
@@ -3041,6 +3211,326 @@ function festaArrivalMinute(p){return 17.5*60+personSeed(p,"festa-arrivo")*105;}
 function festaEvening(){
   return !!window.__casaHoliday&&lifeState.minutes>=17.5*60&&lifeState.minutes<23*60;
 }
+/* BAR serale: solo alcuni volontari, arrivi sfalsati, mai tutti */
+var BAR_SEATS=[
+  {pos:[6.10,-7.49],face:2.79},{pos:[6.57,-7.32],face:2.79},
+  {pos:[7.04,-7.15],face:2.79},{pos:[7.51,-6.98],face:2.79},
+  {pos:[5.86,-6.92],face:2.2},{pos:[7.45,-6.34],face:-2.4}];
+var barPartyCache={key:"",ids:{}};
+function barParticipants(){
+  var key=lifeState.day+"|bar";
+  if(barPartyCache.key===key)return barPartyCache.ids;
+  var people=agents.concat(neighbors).map(function(p){
+    var desire=personSeed(p,"bar-voglia")*0.78;
+    if(p.needs)desire+=(p.needs.sociale/100)*0.14+(p.needs.divertimento/100)*0.08;
+    if(p.kind==="carabiniere")desire-=2;
+    else if(p.kind==="talk")desire+=0.08;
+    else if(p.kind==="dance")desire+=0.05;
+    else if(p.kind==="builder")desire+=0.04;
+    if(window.__casaHoliday&&festaWants(p))desire-=0.5;
+    return {p:p,desire:desire};
+  }).sort(function(x,y){return y.desire-x.desire;});
+  var chosen=people.filter(function(x){return x.desire>0.58;}).slice(0,4);
+  if(chosen.length<2)chosen=people.slice(0,2);
+  var ids={};chosen.forEach(function(x){ids[x.p.id]=true;});
+  barPartyCache={key:key,ids:ids};
+  return ids;
+}
+function barWants(p){return !!barParticipants()[p.id];}
+function barArrivalMinute(p){return 17.25*60+personSeed(p,"bar-arrivo")*135;}
+function barEvening(){
+  return lifeState.minutes>=17.25*60&&lifeState.minutes<22.5*60;
+}
+function barSeatFor(p){
+  var taken={};
+  agents.forEach(function(o){
+    if(o!==p&&o.life&&o.life.act.id==="bar"&&o.life.spot)
+      taken[o.life.spot.pos[0].toFixed(2)+","+o.life.spot.pos[1].toFixed(2)]=true;
+  });
+  neighbors.forEach(function(o){
+    if(o!==p&&o.plan&&o.plan.act==="bar")
+      taken[o.plan.pos[0].toFixed(2)+","+o.plan.pos[1].toFixed(2)]=true;
+  });
+  for(var i=0;i<BAR_SEATS.length;i++)
+    if(!taken[BAR_SEATS[i].pos[0].toFixed(2)+","+BAR_SEATS[i].pos[1].toFixed(2)])
+      return BAR_SEATS[i];
+  return BAR_SEATS[0];
+}
+function barOccupants(){
+  var out=[];
+  agents.forEach(function(a){
+    if(placeOf(a)==="village"&&a.life&&a.life.act.id==="bar"&&a.life.phase==="do")out.push(a);
+  });
+  neighbors.forEach(function(n){
+    if(n.plan&&n.plan.act==="bar"&&
+       Math.hypot(n.group.position.x-n.plan.pos[0],n.group.position.z-n.plan.pos[1])<0.55)out.push(n);
+  });
+  return out;
+}
+var barCasinoKey="";
+function maybeBarCasino(){
+  if(!barEvening()||lifeState.minutes<20*60||lifeState.workHold)return;
+  var key=lifeState.day+"|bar-casino";
+  if(barCasinoKey===key||personSeed({id:"bar"},key)>0.55)return;
+  var occ=barOccupants();
+  if(occ.length<2)return;
+  barCasinoKey=key;
+  var drunk=occ[Math.floor(personSeed(occ[0],key)*occ.length)%occ.length];
+  var sober=neighbors.filter(function(n){return n.kind==="carabiniere";})[0];
+  var soberName=sober?sober.name:"Carabiniere";
+  window.__carabinieriAlertUntil=Date.now()+12000;
+  if(sober)sober.plan={pos:[5.75,-6.15],act:"patrol",until:Date.now()+45000,face:2.6};
+  diaryAdd("🍻 Al bar "+drunk.name+" ha fatto un po' di intreccio con le sedie 😂 "+
+    soberName+" ha controllato, calmato tutto con acqua e risate e ha accompagnato "+
+    drunk.name+" a casa a dormire. Niente botte, solo buon senso.");
+  if(agents.indexOf(drunk)>=0){
+    assignActivity(drunk,"casa",{noInvite:true,privateFallback:true,reason:"bar: a casa a dormire"});
+  }else if(drunk.house){
+    drunk.plan={pos:[drunk.house[0],drunk.house[1]+0.2],act:"home",
+      until:Date.now()+90000,face:drunk.rot||0};
+  }else{
+    drunk.plan={pos:[-4.55,-5.35],act:"home",until:Date.now()+90000,face:0.35};
+  }
+  if(typeof renderDiary==="function")renderDiary();
+  saveSaved();
+}
+var festaCasinoKey="",thiefKey="";
+function sendPersonHome(p){
+  if(agents.indexOf(p)>=0){
+    assignActivity(p,"casa",{noInvite:true,privateFallback:true,reason:"accompagnato a casa"});
+  }else if(p.house){
+    p.plan={pos:[p.house[0],p.house[1]+0.2],act:"home",until:Date.now()+90000,face:p.rot||0};
+  }else if(p.kind==="builder"){
+    p.plan={pos:[-4.55,-5.35],act:"home",until:Date.now()+90000,face:0.35};
+  }
+}
+function maybeFestaCasino(){
+  if(!festaEvening()||lifeState.minutes<20*60||lifeState.workHold)return;
+  var key=lifeState.day+"|festa-casino|"+window.__casaHoliday;
+  if(festaCasinoKey===key||personSeed({id:"festa"},key)>0.5)return;
+  var occ=[];
+  agents.forEach(function(a){
+    if(placeOf(a)==="village"&&a.life&&a.life.act.id==="ballo"&&a.life.phase==="do")occ.push(a);
+  });
+  neighbors.forEach(function(n){
+    if(n.plan&&(n.plan.act==="dance"||n.plan.act==="talk")&&festaWants(n))occ.push(n);
+  });
+  if(occ.length<2)return;
+  festaCasinoKey=key;
+  var drunk=occ[Math.floor(personSeed(occ[0],key)*occ.length)%occ.length];
+  var cop=neighbors.filter(function(n){return n.kind==="carabiniere";})[1]||
+    neighbors.filter(function(n){return n.kind==="carabiniere";})[0];
+  window.__carabinieriAlertUntil=Date.now()+12000;
+  if(cop)cop.plan={pos:[5.45,-3.5],act:"patrol",until:Date.now()+45000,face:0.7};
+  diaryAdd("🎉 Alla festa "+drunk.name+" ballava troppo forte e faceva intreccio 😂 "+
+    (cop?cop.name:"Carabiniere")+" ha controllato e lo ha accompagnato a casa a riposare. Niente violenza, solo acqua e buon senso.");
+  sendPersonHome(drunk);
+  if(typeof renderDiary==="function")renderDiary();
+  saveSaved();
+}
+function maybeThiefEvent(){
+  if(lifeState.workHold||lifeState.minutes<15*60||lifeState.minutes>=21*60)return;
+  var key=lifeState.day+"|ladro";
+  if(thiefKey===key||personSeed({id:"ladro"},key)>0.18)return;
+  if(lifeState.minutes<15*60+personSeed({id:"ladro-ora"},key)*330)return;
+  var candidates=neighbors.filter(function(n){
+    return !n.gone&&n.kind!=="carabiniere"&&n.kind!=="builder"&&n.house;
+  });
+  if(!candidates.length)return;
+  thiefKey=key;
+  var thief=candidates[Math.floor(personSeed(candidates[0],key)*candidates.length)%candidates.length];
+  var cop=neighbors.filter(function(n){return n.kind==="carabiniere";})[0];
+  window.__carabinieriAlertUntil=Date.now()+18000;
+  thief.plan={pos:[-6.15,-6.85],act:"caserma",until:Date.now()+100000,face:-0.4};
+  if(cop)cop.plan={pos:[-6.65,-6.35],act:"patrol",until:Date.now()+100000,face:2.8};
+  diaryAdd("🚔 I carabinieri hanno fermato "+thief.name+" vicino al mercato con una cassetta presa senza pagare. "+
+    "Niente violenza: cassetta restituita, "+thief.name+" portato in caserma per chiarire e poi a casa con una bella ramanzina.");
+  if(typeof renderDiary==="function")renderDiary();
+  saveSaved();
+}
+
+/* Vita reale: anche reati piccoli e rari, mai grafici, mai tutti insieme.
+   Un evento alla volta, orari sfalsati col seme del giorno, pattuglia interviene. */
+var crimeEventKeys={},lastCrimeEventAt=0;
+function copOnDuty(seedKey){
+  var cops=neighbors.filter(function(n){return n.kind==="carabiniere";});
+  if(!cops.length)return null;
+  return cops[Math.floor(personSeed(cops[0],seedKey)*cops.length)%cops.length];
+}
+function copToScene(cop,pos,face){
+  window.__carabinieriAlertUntil=Date.now()+15000;
+  if(cop)cop.plan={pos:pos,act:"patrol",until:Date.now()+70000,face:face||0};
+}
+function fineAgent(p,coins){
+  if(agents.indexOf(p)<0)return 0;
+  var paid=Math.min(coins,Math.max(0,state.coins[p.id]||0));
+  state.coins[p.id]=(state.coins[p.id]||0)-paid;
+  return paid;
+}
+function crimeCandidates(){
+  return agents.filter(function(a){return placeOf(a)==="village"&&a.status!=="stopped";})
+    .concat(neighbors.filter(function(n){
+      return !n.gone&&n.kind!=="carabiniere"&&n.kind!=="builder"&&n.house;}));
+}
+function pickCrimePerson(list,key){
+  if(!list.length)return null;
+  return list[Math.floor(personSeed(list[0],key)*list.length)%list.length];
+}
+function movePersonTo(p,pos,act,face){
+  if(agents.indexOf(p)>=0){
+    if(p.life&&p.life.spot){p.life.spot.pos=pos.slice();p.life.spot.face=face||0;
+      p.life.phase="walk";p.route=[];}
+  }else{
+    p.plan={pos:pos,act:act||"talk",until:Date.now()+70000,face:face||0};
+  }
+}
+function maybeRealLifeCrimeEvents(){
+  if(lifeState.workHold||Date.now()-lastCrimeEventAt<90000)return;
+  var day=lifeState.day,mins=lifeState.minutes;
+  var events=[
+    {id:"moto",prob:0.16,from:10*60,to:19*60},
+    {id:"spazzatura",prob:0.18,from:9*60,to:18*60},
+    {id:"lite",prob:0.15,from:11*60,to:20*60},
+    {id:"rumore",prob:0.14,from:21*60,to:23*60}];
+  for(var ei=0;ei<events.length;ei++){
+    var ev=events[ei],key=day+"|reato|"+ev.id;
+    if(crimeEventKeys[key])continue;
+    if(personSeed({id:"reato-"+ev.id},key)>ev.prob)continue;
+    var at=ev.from+personSeed({id:"reato-ora-"+ev.id},key)*(ev.to-ev.from);
+    if(mins<at||mins>ev.to)continue;
+    var people=crimeCandidates();if(people.length<2)return;
+    var cop=copOnDuty(key),copName=cop?cop.name:"Carabiniere";
+    crimeEventKeys[key]=true;lastCrimeEventAt=Date.now();
+    if(ev.id==="moto"){
+      var riders=agents.filter(function(a){
+        return placeOf(a)==="village"&&state.purchases&&state.purchases[a.id]&&
+          state.purchases[a.id].moto;});
+      var rider=pickCrimePerson(riders.length?riders:people,key+"|chi");
+      movePersonTo(rider,[1.15,2.75],"talk",3.1);
+      copToScene(cop,[1.85,2.15],-2.2);
+      var paidMoto=fineAgent(rider,8);
+      diaryAdd("🏍️ "+rider.name+" andava troppo veloce in moto sulla strada del villaggio. "+
+        copName+" in pattuglia lo ha fermato con calma: multa "+
+        (paidMoto?paidMoto+" monete":"e ramanzina")+", scuse e ritorno a casa piano piano. Nessuno si è fatto male.");
+      sendPersonHome(rider);
+    }else if(ev.id==="rumore"){
+      var noisy=pickCrimePerson(people,key+"|chi");
+      var caller=pickCrimePerson(people.filter(function(p){return p!==noisy;}),key+"|chiama");
+      var hp=noisy.house||[-2,2];
+      copToScene(cop,[hp[0]+0.9,hp[1]+1.15],Math.atan2(-0.9,-1.15));
+      diaryAdd("🔊 Di notte musica troppo alta a casa di "+noisy.name+": "+
+        (caller?caller.name:"un vicino")+" ha chiamato i carabinieri. "+copName+
+        " è arrivato in pattuglia, musica spenta, "+noisy.name+
+        " ha chiesto scusa ai vicini e tutti a dormire.");
+      sendPersonHome(noisy);
+    }else if(ev.id==="lite"){
+      var a1=pickCrimePerson(people,key+"|uno");
+      var a2=pickCrimePerson(people.filter(function(p){return p!==a1;}),key+"|due");
+      movePersonTo(a1,[-0.75,1.55],"talk",1.2);
+      movePersonTo(a2,[0.35,1.55],"talk",-1.2);
+      copToScene(cop,[-0.2,2.35],3.1);
+      diaryAdd("🗣️ Lite tra vicini in piazza: "+a1.name+" e "+a2.name+
+        " discutevano forte per un posto al mercato. "+copName+
+        " li ha calmati e mediati: scuse, stretta di mano e ognuno a casa sua. Niente botte.");
+      sendPersonHome(a1);sendPersonHome(a2);
+    }else{ /* spazzatura fuori posto */
+      var litter=pickCrimePerson(people,key+"|chi");
+      movePersonTo(litter,[2.55,0.95],"talk",-0.6);
+      copToScene(cop,[3.25,1.55],-2.4);
+      var paidTrash=fineAgent(litter,3);
+      diaryAdd("🗑️ "+litter.name+" aveva lasciato un sacchetto fuori posto vicino alla piazza. "+
+        copName+" in pattuglia lo ha visto: "+litter.name+" ha pulito tutto, chiesto scusa"+
+        (paidTrash?" e pagato multa "+paidTrash+" monete":"")+". Villaggio pulito di nuovo.");
+      sendPersonHome(litter);
+    }
+    if(typeof renderDiary==="function")renderDiary();
+    if(typeof refreshAll==="function")refreshAll();
+    saveSaved();
+    return; /* un solo evento alla volta */
+  }
+}
+
+/* Delitto gravissimo rarissimo, sempre fuori scena: niente corpo/sangue/violenza
+   mostrata. Solo indagini carabinieri, arresto del colpevole vicino, fiori e
+   commemorazione. Gli agenti principali non muoiono mai. Cooldown 180 giorni. */
+var memorialGroup=null;
+function buildMemorial(victim){
+  if(memorialGroup){villageGroup.remove(memorialGroup);memorialGroup=null;}
+  if(!victim||!victim.house)return;
+  memorialGroup=new THREE.Group();
+  var fx=victim.house[0]+(victim.house[0]<0?1.65:-1.65),fz=victim.house[1]+1.55;
+  memorialGroup.position.set(fx,0,fz);
+  box(0.72,0.08,0.5,0xffffff,0,0.2,0,memorialGroup,0.9);
+  box(0.5,0.62,0.05,0x5b4632,0,0.62,-0.12,memorialGroup,0.85);
+  box(0.4,0.5,0.06,0xf3e3bd,0,0.62,-0.1,memorialGroup,0.9);
+  sph(0.13,0xe8b48c,0,0.72,-0.05,memorialGroup,0.9);
+  var cols=[0xffffff,0xe87ab0,0xf2b33d,0xc2185b,0x9b6dd6];
+  for(var fi=0;fi<9;fi++){
+    var ang=fi/9*Math.PI*2;
+    cyl(0.018,0.018,0.34,0x2f9e5f,Math.cos(ang)*0.34,0.17,Math.sin(ang)*0.24,memorialGroup,6);
+    sph(0.075,cols[fi%cols.length],Math.cos(ang)*0.34,0.38,Math.sin(ang)*0.24,memorialGroup,0.8);
+  }
+  [-0.28,0.28].forEach(function(cx){
+    cyl(0.055,0.065,0.22,0xffffff,cx,0.11,0.3,memorialGroup,12);
+    sph(0.035,0xffb84d,cx,0.27,0.3,memorialGroup,0.35);
+  });
+  villageGroup.add(memorialGroup);
+}
+function applyGraveCrimeState(){
+  var g=state.graveCrime;if(!g)return;
+  neighbors.forEach(function(n){
+    if(n.id===g.deceasedId)n.gone=true;
+    if(n.id===g.culpritId&&(g.culpritGone||Date.now()-(g.at||0)>180000))n.gone=true;
+  });
+  var victim=neighbors.filter(function(n){return n.id===g.deceasedId;})[0];
+  if(victim&&lifeState.day<=(g.memorialUntilDay||0))buildMemorial(victim);
+  if(typeof syncPresence==="function")syncPresence();
+}
+function maybeGraveCrimeEvent(){
+  var g=state.graveCrime;
+  if(g&&!g.culpritGone&&Date.now()-(g.at||0)>180000){
+    g.culpritGone=true;
+    neighbors.forEach(function(n){if(n.id===g.culpritId)n.gone=true;});
+    if(typeof syncPresence==="function")syncPresence();
+    saveSaved();
+  }
+  if(lifeState.workHold)return;
+  if(lifeState.day-(state.graveCrimeLastDay||-9999)<180)return;
+  var key=lifeState.day+"|delitto-gravissimo";
+  if(personSeed({id:"delitto-gravissimo"},key)>0.0025)return; /* 0,25% al giorno */
+  var at=9*60+personSeed({id:"delitto-ora"},key)*11*60;
+  if(lifeState.minutes<at||lifeState.minutes>20*60)return;
+  var candidates=neighbors.filter(function(n){
+    return !n.gone&&n.kind!=="carabiniere"&&n.kind!=="builder"&&n.house;});
+  if(candidates.length<4)return;
+  var victim=pickCrimePerson(candidates,key+"|vittima");
+  var culprit=pickCrimePerson(candidates.filter(function(n){return n!==victim;}),key+"|colpevole");
+  if(!victim||!culprit)return;
+  state.graveCrimeLastDay=lifeState.day;
+  state.graveCrime={day:lifeState.day,at:Date.now(),deceasedId:victim.id,
+    culpritId:culprit.id,culpritGone:false,memorialUntilDay:lifeState.day+14};
+  victim.gone=true;victim.plan=null;
+  var cops=neighbors.filter(function(n){return n.kind==="carabiniere";});
+  window.__carabinieriAlertUntil=Date.now()+30000;
+  /* indagini sul posto, senza mostrare nulla di grafico */
+  if(cops[0])cops[0].plan={pos:[victim.house[0]+(victim.house[0]<0?1.5:-1.5),
+    victim.house[1]+1.9],act:"patrol",until:Date.now()+180000,face:victim.rot||0};
+  /* colpevole arrestato e portato in caserma, poi fuori dal villaggio */
+  culprit.plan={pos:[-6.15,-6.85],act:"caserma",until:Date.now()+180000,face:-0.4};
+  if(cops[1])cops[1].plan={pos:[-6.65,-6.35],act:"patrol",
+    until:Date.now()+180000,face:2.8};
+  buildMemorial(victim);
+  diaryAdd("🕯️ Giornata triste nel villaggio: "+victim.name+
+    " è stato trovato senza vita fuori scena. I carabinieri hanno avviato le indagini con rispetto, senza mostrare nulla. Il villaggio è in silenzio.");
+  diaryAdd("🚔 Indagini concluse: i carabinieri hanno arrestato "+culprit.name+
+    " e lo hanno portato in caserma. Ora risponderà alla giustizia fuori dal villaggio.");
+  diaryAdd("💐 Funerale e commemorazione per "+victim.name+
+    ": fiori, candele e foto davanti a casa sua. Agenti e vicini, a turno e con i loro orari, portano un fiore e restano in silenzio.");
+  if(typeof syncPresence==="function")syncPresence();
+  if(typeof renderDiary==="function")renderDiary();
+  saveSaved();
+}
+applyGraveCrimeState();
 function assignActivity(a,actId,opts){
   if(lifeState.workHold||a.status==="working"||a.status==="stopped")return;
   opts=opts||{};
@@ -3094,7 +3584,7 @@ function changeHairStyle(a){
   if(a.bun)a.bun.visible=Math.random()<0.75;
 }
 function maybeInvite(a,act){
-  if(!act.social)return;
+  if(!act.social||act.id==="bar")return;
   if(COMMON_ACTS[act.id]&&commonZoneFull(a))return;
   if(!act.partner&&a.needs.sociale<42&&!isWeekend())return;
   var partner=partnerOf(a)||crushOf(a);
@@ -3151,6 +3641,7 @@ function hourWeight(actId,h){
     case "neve":return isSnow()&&h>=9&&h<19?5:0.02;
     case "appuntamento":return h>=16?(weekend?4.2:3):1.2;
     case "famiglia":return weekend?3.8:h>=18?3:1.4;
+    case "bar":return h>=17&&h<22.5?4.2:0.03;
     case "macchina":return h>=8&&h<20?1:0.12;
     default:return 1;
   }
@@ -3194,6 +3685,8 @@ function activityScore(a,act){
   if(act.partner&&!partnerOf(a)&&!crushOf(a))return 0;
   if(act.id==="mezzo"){var ow2=(state.purchases&&state.purchases[a.id])||{};if(!ow2.casa&&!ow2.moto&&!ow2.auto&&!ow2.piscina&&!ow2.gazebo&&!ow2.orto)return 0;}
   if(act.id==="famiglia"&&!partnerOf(a)&&!children.length)return 0;
+  if(act.id==="bar"&&(!barEvening()||festaEvening()||!barWants(a)||
+     lifeState.minutes<barArrivalMinute(a)))return 0;
   var same=agents.filter(function(o){
     return o!==a&&o.life&&o.life.act.id===act.id;}).length;
   if(same>=act.cap)return 0;
@@ -3497,9 +3990,9 @@ function applyClothingTo(p){
   if(p.coatMesh)p.coatMesh.visible=coatOn;
   if(p.scarfMesh)p.scarfMesh.visible=inVillage&&(isCold()||windAmount()>0.4);
   /* in macchina niente cuffia/cappello alto: la testa resta sotto il tetto */
-  if(p.beanie)p.beanie.visible=inVillage&&!inCar&&(isSnow()||lifeState.temp<=3);
-  if(p.sunHat)p.sunHat.visible=inVillage&&!inCar&&isHot()&&!isRain();
-  if(p.shades)p.shades.visible=inVillage&&isHot()&&!isRain()&&(!act||act.id!=="cura");
+  if(p.beanie)p.beanie.visible=inVillage&&!inCar&&p.kind!=="carabiniere"&&(isSnow()||lifeState.temp<=3);
+  if(p.sunHat)p.sunHat.visible=inVillage&&!inCar&&p.kind!=="carabiniere"&&isHot()&&!isRain();
+  if(p.shades)p.shades.visible=inVillage&&p.kind!=="carabiniere"&&isHot()&&!isRain()&&(!act||act.id!=="cura");
   /* Pioggia: fuori nel villaggio ombrello SEMPRE aperto sopra la testa,
      anche al mercato, al caffè, in pista o seduti — nessuno gira
      scoperto. Chiuso solo dentro: a casa sua (attività indoor, non
@@ -3760,6 +4253,22 @@ function tickLife(){
       }
     });
   }
+  /* Bar: arrivano solo i volontari, ognuno al suo orario */
+  if(barEvening()&&!festaEvening()&&!lifeState.workHold){
+    agents.forEach(function(a){
+      var bkey=lifeState.day+":bar";
+      if(a.status==="stopped"||placeOf(a)!=="village"||a.barGatherKey===bkey)return;
+      if(barWants(a)&&lifeState.minutes>=barArrivalMinute(a)&&!commonZoneFull(a)){
+        a.barGatherKey=bkey;
+        assignActivity(a,"bar",{noInvite:true,reason:"serata al bar"});
+      }
+    });
+  }
+  maybeBarCasino();
+  maybeFestaCasino();
+  maybeThiefEvent();
+  maybeRealLifeCrimeEvents();
+  maybeGraveCrimeEvent();
   agents.forEach(function(a){
     if(a.status==="stopped")return;
     if(placeOf(a)==="office"){
@@ -4908,6 +5417,8 @@ function villageObstacles(){
   obs.push({x:-3.6,z:0.35,r:1.35,id:"mercato"});
   obs.push({x:7.0,z:-0.15,r:0.95,id:"cucina"});
   obs.push({x:-0.2,z:0.45,r:0.85,id:"fontana"});
+  obs.push({x:6.9,z:-7.3,r:1.45,id:"bar"});
+  obs.push({x:-6.9,z:-7.3,r:1.45,id:"caserma"});
   return obs;
 }
 function steerDir(px,pz,tx,tz,selfId){
@@ -4918,6 +5429,7 @@ function steerDir(px,pz,tx,tz,selfId){
     if(o.id===selfId&&Math.hypot(tx-o.x,tz-o.z)<o.r)targetInsideOwn=true;
   });
   villageObstacles().forEach(function(o){
+    if((o.id==="bar"||o.id==="caserma")&&Math.hypot(tx-o.x,tz-o.z)<o.r)return; /* entra nel bar/caserma */
     if(o.id===selfId&&targetInsideOwn)return; /* entra a casa sua dalla porta */
     var ox=px-o.x,oz=pz-o.z,od=Math.hypot(ox,oz);
     var near=o.r+0.85;
@@ -4934,6 +5446,35 @@ function steerDir(px,pz,tx,tz,selfId){
 }
 /* vicini e muratori liberi: vita varia, non ciclo fisso */
 function neighborChoose(n){
+  if(n.kind==="carabiniere"){
+    var ci=neighbors.indexOf(n)%2;
+    var slot=Math.floor(lifeState.minutes/90)+ci;
+    var evening=lifeState.minutes>=17.25*60&&lifeState.minutes<22.5*60;
+    var night=lifeState.minutes>=22.5*60||lifeState.minutes<6.5*60;
+    var patrolSpots=[
+      {pos:[-0.2,1.9],act:"patrol",face:0},
+      {pos:[-2.75,1.35],act:"patrol",face:-0.8},
+      {pos:[3.65,1.28],act:"patrol",face:3.1},
+      {pos:[-6.2,1.35],act:"patrol",face:0.5},
+      {pos:[6.05,1.95],act:"patrol",face:-0.4}];
+    var pick;
+    if(evening){
+      /* controllo bar e festa a turno, orari sfalsati */
+      var checks=festaEvening()?
+        [{pos:[5.45,-3.5],act:"patrol",face:0.7},{pos:[5.75,-6.15],act:"patrol",face:2.6}]:
+        [{pos:[5.75,-6.15],act:"patrol",face:2.6},{pos:[-0.2,1.9],act:"patrol",face:0}];
+      pick=checks[(slot+ci)%checks.length];
+      if(slot%4===3)pick={pos:[-7.25+ci*0.7,-7.45+ci*0.45],act:"caserma",face:0.35};
+    }else if(night||slot%3===ci){
+      pick={pos:[-7.25+ci*0.7,-7.45+ci*0.45],act:"caserma",face:0.35};
+    }else{
+      pick=patrolSpots[(slot+ci*2)%patrolSpots.length];
+    }
+    n.plan={pos:pick.pos.slice(),act:pick.act,
+      until:Date.now()+38000+personSeed(n,"pattuglia")*34000+Math.random()*18000,
+      face:pick.face};
+    return;
+  }
   var h=personalHour(n);
   var festa=festaEvening();
   var spots;
@@ -4951,6 +5492,10 @@ function neighborChoose(n){
     if(Object.keys(festaParticipants()).length<commonZoneCount(n).cap&&
        !commonZoneFull(n)&&personSeed(n,"festa-relax")>0.55)
       spots.push({pos:[-6.2,1.35],act:"rest"});
+  }else if(barEvening()&&!festaEvening()&&barWants(n)&&
+      lifeState.minutes>=barArrivalMinute(n)&&!commonZoneFull(n)){
+    var bseat=barSeatFor(n);
+    spots=[{pos:bseat.pos.slice(),act:"bar",face:bseat.face}];
   }else if(n.house&&h>=20.5){
     spots=[{pos:[n.house[0],n.house[1]+0.2],act:"home"},
            {pos:[n.house[0],n.house[1]+0.2],act:"home"},
@@ -4988,20 +5533,44 @@ function neighborChoose(n){
   else if(privatePool.length&&Math.random()<privateChance)pool=privatePool;
   else if(commonPool.length)pool=commonPool;
   var pick=pool[Math.floor(Math.random()*pool.length)];
-  n.plan={pos:[pick.pos[0]+(Math.random()-0.5)*0.35,
-               pick.pos[1]+(Math.random()-0.5)*0.35],
+  n.plan={pos:pick.act==="bar"?pick.pos.slice():
+               [pick.pos[0]+(Math.random()-0.5)*0.35,
+                pick.pos[1]+(Math.random()-0.5)*0.35],
           act:pick.act,until:Date.now()+(16000+personSeed(n,"durata")*42000+Math.random()*26000),
-          face:Math.random()*Math.PI*2};
+          face:pick.face!==undefined?pick.face:Math.random()*Math.PI*2};
 }
 function neighborPose(n,t,i){
   var act=n.plan?n.plan.act:"talk";
   n.legs[0].rotation.x=0;n.legs[1].rotation.x=0;
   n.body.rotation.z=0;n.body.position.y=0;
-  if(act==="dance"){
-    n.group.rotation.y=n.plan.face+Math.sin(t*2.2+i)*0.7;
-    n.body.position.y=Math.abs(Math.sin(t*6+i))*0.1;
-    n.arms[0].rotation.x=-2.5+Math.sin(t*6+i)*0.4;
-    n.arms[1].rotation.x=-2.5+Math.sin(t*6+i+Math.PI)*0.4;
+  if(act==="patrol"){
+    n.arms[0].rotation.x=-0.65+Math.sin(t*1.8+i)*0.12;
+    n.arms[1].rotation.x=-0.9;
+    n.head.rotation.y=Math.sin(t*0.65+i*2.1)*0.42;
+    n.body.rotation.z=Math.sin(t*1.1+i)*0.018;
+  }else if(act==="caserma"){
+    n.body.position.y=-0.3;
+    n.legs[0].rotation.x=-1.35;n.legs[1].rotation.x=-1.35;
+    n.arms[0].rotation.x=-0.85+Math.sin(t*3+i)*0.08;
+    n.arms[1].rotation.x=-0.85+Math.cos(t*3+i)*0.08;
+    n.head.rotation.x=0.22;
+  }else if(act==="bar"){
+    n.body.position.y=-0.3+Math.abs(Math.sin(t*2.2+i))*0.035;
+    n.legs[0].rotation.x=-1.35;n.legs[1].rotation.x=-1.35;
+    n.body.rotation.z=Math.sin(t*2.2+i*1.6)*0.07;
+    n.arms[0].rotation.x=-0.55+Math.sin(t*2.4+i)*0.22;
+    n.arms[1].rotation.x=-0.75-Math.max(0,Math.sin(t*1.5+i))*0.95;
+    n.head.rotation.y=Math.sin(t*0.9+i*2)*0.3;
+  }else if(act==="dance"){
+    var nDancePh=t*(1.05+(i%6)*0.13)+i*1.91;
+    n.group.rotation.y=n.plan.face+Math.sin(nDancePh)*0.32;
+    n.body.position.y=(Math.sin(nDancePh*2)*0.5+0.5)*0.03;
+    n.body.rotation.z=Math.sin(nDancePh)*0.07;
+    n.arms[0].rotation.x=-1.02+Math.sin(nDancePh)*0.28;
+    n.arms[1].rotation.x=-0.78+Math.sin(nDancePh+Math.PI)*0.28;
+    n.arms[0].rotation.z=0.55;n.arms[1].rotation.z=-0.55;
+    n.legs[0].rotation.x=Math.sin(nDancePh)*0.13;
+    n.legs[1].rotation.x=-Math.sin(nDancePh)*0.13;
   }else if(act==="talk"||act==="wave"){
     n.arms[1].rotation.x=act==="wave"?-2.6+Math.sin(t*5+i)*0.35:-1.7+Math.sin(t*4+i*2)*0.45;
     n.arms[0].rotation.x=-0.35+Math.sin(t*1.7+i)*0.15;
@@ -5036,6 +5605,12 @@ function animate(){
   var dt=Math.min(clock.getDelta(),0.05);
   var t=clock.elapsedTime;
   finishConstructionIfDone();
+  if(carabinieriLightMats.length){
+    var alert=window.__carabinieriAlertUntil&&Date.now()<window.__carabinieriAlertUntil;
+    carabinieriLightMats.forEach(function(m,li){
+      m.emissiveIntensity=(Math.sin(t*(alert?11:3.2)+li*Math.PI)>0?(alert?2.6:1.15):0.18);
+    });
+  }
   if(spin360Left>0&&!reduced){
     var spinStep=Math.min(spin360Left,dt*0.35);
     cam.az+=spinStep;spin360Left-=spinStep;
@@ -5113,7 +5688,7 @@ function animate(){
         if(fhKey)a.props.festaHatMat.color.setHex([festaCols[fhKey],0x7a4fa3,0x2f9e5f,0xe87ab0,0x4cc9f0][i%5]);}
       if(a.props.festaProp){a.props.festaProp.visible=!!living&&!!fh&&lifeState.minutes>=17*60;
         if(fhKey)a.props.festaPropMat.color.setHex([0x2f6fd0,0xe87ab0,0xf2b33d,0x4cb574,0xd94f4f][i%5]);}
-      a.props.cup.visible=!!living&&!walkingTo&&!a.umbrellaOpen&&(actId==="caffe"||actId==="colazione"||(festaEvening()&&festaWants(a)&&actId==="ballo"&&lifeState.minutes>=18*60));
+      a.props.cup.visible=!!living&&!walkingTo&&!a.umbrellaOpen&&(actId==="caffe"||actId==="colazione"||actId==="bar"||(festaEvening()&&festaWants(a)&&actId==="ballo"&&lifeState.minutes>=18*60));
       a.props.plate.visible=!!living&&!walkingTo&&(actId==="mangiare"||actId==="colazione"||actId==="famiglia");
       a.props.broom.visible=!!living&&!walkingTo&&!a.umbrellaOpen&&actId==="pulizie";
       a.props.ball.visible=!!living&&actId==="palla";
@@ -5187,14 +5762,15 @@ function animate(){
     if(placeOf(a)==="village")clampVillage(a.group.position);
     a.group.rotation.y=a.faceY;
     var dancing=pose==="dance"&&!a.moving&&!reduced&&living&&a.life.phase==="do";
-    if(dancing)a.group.rotation.y=a.faceY+Math.sin(t*2.4+i)*0.85;
+    var danceRate=1.18+(i%5)*0.14,dancePh=t*danceRate+i*1.73;
+    if(dancing)a.group.rotation.y=a.faceY+Math.sin(dancePh)*0.34;
     var walk=a.moving?Math.sin(t*9+i*2):0;
     a.legs[0].rotation.x=walk*0.55;
     a.legs[1].rotation.x=-walk*0.55;
     a.knees[0].rotation.x=a.moving?Math.max(0,-walk)*0.75:0;
     a.knees[1].rotation.x=a.moving?Math.max(0,walk)*0.75:0;
     a.body.position.y=a.moving?Math.abs(Math.sin(t*9+i*2))*0.05
-      :(dancing?Math.abs(Math.sin(t*6+i))*0.14:0);
+      :(dancing?(Math.sin(dancePh*2)*0.5+0.5)*0.035:0);
     var working=a.status==="working"&&placeOf(a)==="office"&&!a.moving;
     a.legs[0].rotation.z=0;a.legs[1].rotation.z=0;
     a.head.rotation.x=0;a.head.rotation.z=0;a.body.rotation.x=0;
@@ -5223,11 +5799,23 @@ function animate(){
       var ph=t+i*1.7;
       a.arms[0].rotation.z=0.14;a.arms[1].rotation.z=-0.14;
       a.body.rotation.z=0;
-      if(pose==="dance"){
-        a.arms[0].rotation.x=-2.7+Math.sin(t*6+i)*0.4;
-        a.arms[1].rotation.x=-2.7+Math.sin(t*6+i+Math.PI)*0.4;
-        a.arms[0].rotation.z=0.4;a.arms[1].rotation.z=-0.4;
-        a.body.rotation.z=Math.sin(t*6+i)*0.06;
+      if(pose==="bar"){
+        a.body.rotation.z=Math.sin(t*2.2+i*1.6)*0.07;
+        if(!seated)a.body.position.y=Math.abs(Math.sin(t*2.2+i))*0.035;
+        a.arms[0].rotation.x=-0.55+Math.sin(t*2.4+i)*0.22;
+        a.arms[1].rotation.x=-0.75-Math.max(0,Math.sin(t*1.5+i))*0.95;
+        a.head.rotation.y=Math.sin(t*0.9+i*2)*0.25;
+      }else if(pose==="dance"){
+        /* ballo morbido: braccia a metà altezza, dondolio lento,
+           ritmo diverso per persona, niente scosse da corrente 😂 */
+        a.arms[0].rotation.x=-1.08+Math.sin(dancePh)*0.3;
+        a.arms[1].rotation.x=-0.82+Math.sin(dancePh+Math.PI)*0.3;
+        a.arms[0].rotation.z=0.58+Math.sin(dancePh*0.5)*0.1;
+        a.arms[1].rotation.z=-0.58-Math.cos(dancePh*0.5)*0.1;
+        a.body.rotation.z=Math.sin(dancePh)*0.075;
+        a.legs[0].rotation.x=Math.sin(dancePh)*0.14;
+        a.legs[1].rotation.x=-Math.sin(dancePh)*0.14;
+        a.head.rotation.z=Math.sin(dancePh*0.7)*0.07;
       }else if(pose==="stretch"){
         var st=Math.sin(ph*1.6);
         a.arms[0].rotation.x=-2.9+st*0.25;a.arms[1].rotation.x=-2.9-st*0.25;
@@ -5354,13 +5942,15 @@ function animate(){
     }
     /* festa sera: bevono, ballano e si ubriacano un po' 😂 */
     if(festaEvening()&&festaWants(a)&&actId==="ballo"&&living&&!walkingTo&&!lifeState.paused&&lifeState.minutes>=18*60&&!reduced){
-      a.body.rotation.z=Math.sin(t*2.4+i*1.8)*0.14;
-      a.body.position.y=Math.abs(Math.sin(t*5+i))*0.09;
-      a.arms[0].rotation.x=-2.4+Math.sin(t*5+i)*0.5;
-      a.arms[1].rotation.x=-2.4+Math.sin(t*5+i+Math.PI)*0.5;
-      a.head.rotation.z=Math.sin(t*1.8+i)*0.18;
+      var drunkPh=t*(0.82+(i%5)*0.11)+i*2.1;
+      a.body.rotation.z=Math.sin(drunkPh)*0.1;
+      a.body.position.y=(Math.sin(drunkPh*2)*0.5+0.5)*0.025;
+      a.arms[0].rotation.x=-0.92+Math.sin(drunkPh)*0.26;
+      a.arms[1].rotation.x=-0.68+Math.sin(drunkPh+Math.PI)*0.26;
+      a.arms[0].rotation.z=0.52;a.arms[1].rotation.z=-0.52;
+      a.head.rotation.z=Math.sin(drunkPh*0.6)*0.1;
     }
-    if(living&&actId&&!walkingTo&&!reduced&&!window.__casaHoliday){
+    if(living&&actId&&actId!=="ballo"&&!walkingTo&&!reduced&&!window.__casaHoliday){
       var ah=0;for(var hi=0;hi<actId.length;hi++)ah+=actId.charCodeAt(hi);
       var gm=(ah+i)%5;
       if(gm===0){a.arms[1].rotation.x+=-0.55+Math.sin(t*3.1+i*2)*0.35;}
@@ -5382,10 +5972,13 @@ function animate(){
       a.screenMat.emissiveIntensity=a.status==="working"?0.65+Math.sin(t*2+i)*0.12:0.18;
   });
   if(view==="village")neighbors.forEach(function(n,i){
+    if(n.gone){n.group.visible=false;if(n.tag)n.tag.style.display="none";return;}
     applyClothingTo(n);clampVillage(n.group.position);
     var building=n.kind==="builder"&&construction.agentId&&
       construction.until>Date.now();
     if(n.hammer)n.hammer.visible=!!building;
+    if(n.props&&n.props.cup)n.props.cup.visible=!building&&!!n.plan&&n.plan.act==="bar"&&
+      Math.hypot(n.group.position.x-n.plan.pos[0],n.group.position.z-n.plan.pos[1])<0.55;
     if(reduced||lifeState.paused)return;
     if(building){
       /* martella solo con cantiere vero */
@@ -5414,14 +6007,14 @@ function animate(){
         n.body.position.y=Math.abs(Math.sin(t*7+i))*0.03;
         if(n.hammer)n.hammer.rotation.x=Math.sin(t*7+i*2)*0.55;
       }
-      if(i===neighbors.length-2){
+      if(n.id==="muratore1"){
         scaffold.visible=true;
         scaffold.position.set(target.house[0],0,target.house[1]+1.65);
         scaffold.rotation.y=target.rot;
       }
       n.plan=null;
     }else{
-      if(i===neighbors.length-2)scaffold.visible=false;
+      if(n.id==="muratore1")scaffold.visible=false;
       /* vita loro: scelta casuale pesata, durata varia, sera a casa */
       if(!n.plan&&Date.now()<(n.nextPlanAt||0)){
         n.arms[0].rotation.x=-0.08;n.arms[1].rotation.x=-0.08;
