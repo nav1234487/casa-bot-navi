@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<link rel="icon" href="data:,">
+<link rel="icon" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0c3b3e"><meta name="mobile-web-app-capable" content="yes">
 <title>Casa Bot — Ufficio e Villaggio Agenti AI</title>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -261,6 +261,7 @@
     <button class="btn" id="workBtn" type="button">▶ Lavoriamo</button>
     <button class="btn" id="freeBtn" type="button">🏠 Vita in villaggio</button>
   </div>
+  <button class="btn green" id="installBtn" type="button" style="width:100%;min-height:52px">📲 Installa Casa Bot sul telefono</button>
   <p class="statusLine" id="statusLine"></p>
 
   <nav class="tabBar" aria-label="Cosa vuoi fare">
@@ -479,7 +480,7 @@ var state={
   trainingIdx:0,world:null
 };
 var STORE_KEY="casa-bot:v2";
-var BUILD="2026-12-25-30";
+var BUILD="2026-12-25-31";
 function loadSaved(){
   try{
     var raw=window.localStorage.getItem(STORE_KEY);
@@ -6421,6 +6422,15 @@ if(firstTime)showTransient(state.chat.slice(-1));else clearChatNow();
 saveSaved();
 resize();
 animate();
+})();
+</script>
+<script>
+(function(){var deferred=null;var b=document.getElementById('installBtn');
+if(window.matchMedia('(display-mode: standalone)').matches){b.textContent='✅ Casa Bot installata';b.disabled=true;}
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;b.textContent='📲 Installa Casa Bot sul telefono';});
+b.addEventListener('click',async function(){if(deferred){deferred.prompt();var r=await deferred.userChoice;if(r.outcome==='accepted'){b.textContent='✅ Casa Bot installata';b.disabled=true;}deferred=null;return;}
+alert('Per installare: apri questo link con Chrome, tocca i tre puntini in alto a destra, poi “Installa app” oppure “Aggiungi a schermata Home”.');});
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){});}
 })();
 </script>
 </body>
